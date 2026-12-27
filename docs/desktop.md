@@ -55,7 +55,7 @@ node desktop/build-exe.mjs       # 可选：生成 desktop/dist/sessionDae.exe�
 
 `node scripts/pack.mjs` 生成自包含分发包（Windows x64）：
 
-- `release/sessionDae/`（约 105MB）与 `release/sessionDae-<version>-win32-x64.zip`（约 40MB）；
+- `release/sessionDae/`（约 105MB）与 `release/sessionDae-<version>-windows-x64.zip`（约 40MB；`process.platform` 的 `win32` 在文件名中显示为 `windows`）；
 - 内置便携 Node 运行时 `runtime/node.exe`（复制构建机 Node，要求 ≥22）；服务端、项目自有 CLI（`cli/sessiondae.cmd` 等包装脚本优先使用 `..\runtime\node.exe`）、无头子进程与 PATH 上的 `node` 调用全部使用它，用户机器无需安装 Node；
 - 三个 Windows 原生 exe 由 `desktop/win/*.cs` 经系统自带 .NET Framework 4.x `csc.exe` 编译（约 22KB，带新图标；无需 .NET SDK）：
   - `sessionDae.exe`：应用启动器（无控制台窗口），用 `runtime\node.exe` 运行 `desktop\launcher.mjs` 后自身退出；

@@ -32,6 +32,9 @@ const argValue = (flag) => { const i = process.argv.indexOf(flag); return i >= 0
 
 const PLATFORM = process.platform; // win32 / darwin / linux
 const ARCH = process.arch;         // x64 / arm64
+// 面向用户的平台标签：Node 的 process.platform 在 Windows 上是 "win32"（Win32 API 历史命名，不代表 32 位），
+// 分发包文件名改用更直观的 "windows"（如 sessionDae-1.0.0-windows-x64.zip）。
+const PLATFORM_LABEL = PLATFORM === "win32" ? "windows" : PLATFORM;
 const NODE_EXE_NAME = PLATFORM === "win32" ? "node.exe" : "node";
 const version = (() => {
   try { return JSON.parse(readFileSync(join(ROOT, "client", "package.json"), "utf8")).version || "0.0.0"; }
@@ -39,7 +42,7 @@ const version = (() => {
 })();
 const RELEASE_DIR = resolve(argValue("--out") || join(ROOT, "release"));
 const OUT_DIR = join(RELEASE_DIR, "sessionDae");
-const ZIP_PATH = join(RELEASE_DIR, `sessionDae-${version}-${PLATFORM}-${ARCH}.zip`);
+const ZIP_PATH = join(RELEASE_DIR, `sessionDae-${version}-${PLATFORM_LABEL}-${ARCH}.zip`);
 
 function RunNode_(script, label) {
   console.log(`[pack] ${label}: node ${relative(ROOT, script) || script}`);
