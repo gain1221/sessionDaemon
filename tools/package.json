@@ -1,0 +1,10 @@
+{
+  "name": "sessionDae-tools",
+  "private": true,
+  "type": "module",
+  "description": "开发期辅助工具（内置开发桥接 CLI、浏览器 e2e、图标生成）与桌面打包依赖",
+  "dependencies": {
+    "playwright-core": "^1.49.0",
+    "postject": "^1.0.0-alpha.6"
+  }
+}

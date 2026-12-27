@@ -1,0 +1,112 @@
+// sessionDae/server/services/startup-roots.mjs
+//
+// 启动准备（PrepareRuntimeBeforeStores）：加载 .env/shell rc/配置 → 采纳 legacy 根 → 本地模式（默认）读取应用自有配置 ~/.sessiondae/.sedae-config.yaml 并投影到 process.env、跳过会写配置的启动迁移 → relay 模式保留启动迁移 → EnsureAnthropicBaseUrlDefault_ 兜底。
+
+import { resolve } from "node:path";
+import { LoadConfig, LoadEnvFile, LoadShellRcEnv } from "../config.mjs";
+import { LegacyHomeCandidates, ROOT_CONTAINER_WORKSPACE } from "./runtime-roots.mjs";
+import { RunContainerHomeAdoption } from "./container-home-adoption.mjs";
+import { EnsureAnthropicBaseUrlDefault_ } from "./key-auth.mjs";
+import { RunSettingsMigration_ } from "./settings-migration.mjs";
+import { ResolveServerVersion_ } from "./server-version.mjs";
+import { ReadLocalConfig, ApplyLocalConfigToEnv, MigrateLegacyLocalConfigFile, LegacyLocalConfigPath } from "./local-config.mjs";
+
+export async function PrepareRuntimeBeforeStores({
+  home_dir,
+  // Test seam for isolated startup-order coverage; production .env loading still
+  // goes through LoadConfig below.
+  env_path,
+  uid = process.getuid?.(),
+  is_dir,
+  root_container_workspace = ROOT_CONTAINER_WORKSPACE,
+  explicit_legacy_hints = [],
+  adopt = RunContainerHomeAdoption,
+  // Test seam for the boot-time settings convergence (spec §7) — the order
+  // assertion must not depend on real file side effects.
+  migrate = RunSettingsMigration_,
+} = {}) {
+  if (env_path) LoadEnvFile(env_path);
+  LoadShellRcEnv({ home_dir });
+
+  const config = LoadConfig(home_dir, { load_settings: false, load_shell_env: false, uid, is_dir, root_container_workspace });
+  const legacy_homes = LegacyHomeCandidates({
+    canonical_home: config.canonical_home,
+    env_home_hint: config.deprecated_sessionDae_home_hint,
+    explicit_hints: explicit_legacy_hints,
+    is_dir,
+    root_container_workspace,
+  });
+
+  const adoption = adopt({ config, legacy_homes, root_container_workspace });
+
+  // 本地模式（默认）：只以应用自有配置 ~/.sessiondae/.sedae-config.yaml 为准。
+  //   - 不再加载 ~/.claude/settings.json；Claude/Codex 配置只在用户主动选择「读取配置」时导入一次；
+  //   - 跳过会写配置的启动迁移（仅做旧版 <app_root>/config.json → 新 YAML 的一次性迁移）；
+  //   - 把解析结果投影到 process.env（覆盖 .env / shell rc 中的同名键），
+  //     保证 InitProviders() 之前 ANTHROPIC_BASE_URL / 凭据 / 模型字段已就绪；
+  //   - 自有配置缺失时给出清晰告警，交由 EnsureAnthropicBaseUrlDefault_ 兜底；
+  //     前端登录门会展示三种配置方式（读取 Claude 配置 / 读取 Codex 配置 / 手动填写 URL 与 API Key）。
+  const local_env_managed_keys = new Set();
+  if (config.auth_mode === "local") {
+    const local_path = config.local_config_path;
+    if (!String(process.env.SESSIONDAE_CONFIG ?? "").trim()) {
+      const migrated = MigrateLegacyLocalConfigFile({
+        file_path: local_path,
+        legacy_path: LegacyLocalConfigPath({ app_root: config.app_root }),
+      });
+      if (migrated.migrated) {
+        console.log(`[server] Local config migrated: ${migrated.from} → ${migrated.to}`);
+      }
+    }
+    const snap = ReadLocalConfig(local_path);
+    if (snap.ok) {
+      ApplyLocalConfigToEnv(snap, process.env, local_env_managed_keys);
+      console.log(`[server] Local config: loaded ${local_path} (source=${snap.source}, base=${snap.base_url}, models=${snap.models.length})`);
+    } else {
+      console.warn(`[server] Local config unavailable (${snap.error}) at ${local_path} — choose Claude config / Codex config / manual URL+API key in the setup page`);
+    }
+    console.log("[server] Settings migration: skipped (local mode — own config file)");
+  }
+
+  // [NEW] 一次性收敛 settings.json(spec §4.2)。
+  // 且必须在 EnsureAnthropicBaseUrlDefault_ 之前(否则 process.env 里还留着旧的
+  // 值,只填空的兜底不触发,迁移后仍与文件不一致)。
+  // **await 是必须的（spec 2026-12-15 §2.5 boot 顺序）**：调用方 index.mjs 在
+  // http_server.listen() 之前 await 本函数，迁移没跑完就 listen 会让首个会话
+  // spawn 时读到半迁移的 settings.json。绝不能改成 fire-and-forget。
+  // 本地模式不执行（见上）：本地模式只使用自有 .sedae-config.yaml。
+  if (config.auth_mode !== "local") {
+    try {
+      const version = ResolveServerVersion_({
+        server_dir: config.server_dir,
+        effective_home: config.effective_home,
+      });
+      const report = await migrate({
+        home_dir: config.canonical_home,     // === effective_home(runtime-roots.mjs:42-45)
+        data_dir: config.data_dir,           // <home>/.sessionDae
+        version,
+      });
+      if (report?.skipped) {
+        console.log(`[server] Settings migration: skipped (version ${version} already applied)`);
+      } else if (report?.ok) {
+        const changed = report.changed?.length ? report.changed.join(",") : "no change";
+        console.log(`[server] Settings migration: ${changed} (version ${version})`);
+      } else {
+        console.warn(`[server] Settings migration: ${report?.error || "failed"}`);
+      }
+    } catch (err) {
+      console.warn(`[server] Settings migration failed: ${err?.message || err}`);
+    }
+  }
+
+  EnsureAnthropicBaseUrlDefault_();  // ← 新增：boot 链末位兜底，只填空（spec I1/W1）
+  const final_config = {
+    ...LoadConfig(home_dir, { load_settings: false, load_shell_env: false, uid, is_dir, root_container_workspace }),
+    deprecated_sessionDae_home_hint: config.deprecated_sessionDae_home_hint,
+    // 本地模式 env 投影的受管键集合：交给 index.mjs 的本地配置服务复用，
+    // 让热更新时的键清理与 boot 期保持同一份账本。
+    local_env_managed_keys,
+  };
+  // legacy_homes is returned for tests/observability until adoption phases use it.
+  return { config: final_config, adoption, legacy_homes };
+}

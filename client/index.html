@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="blue">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>sessionDae</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/favicon.svg" />
+  <!-- 说明：relay 模式的飞书登录组件会在需要时动态加载 SDK；本地模式（默认）不访问任何外部网络。 -->
+  <!-- 主题首帧（五套配色）：React 挂载前按本地缓存的 ui-prefs.theme 设置 data-theme，避免切换主题的用户看到默认蓝灰闪烁。
+       只有 blue / teal / warm / cryo / one-dark 五个合法 id 会被应用；已退役的 dark / light 与损坏 JSON 一律保持默认 blue。
+       必须同步执行且先于 module 入口。 -->
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem("sessionDae-ui-prefs");
+        if (!raw) return;
+        var prefs = JSON.parse(raw);
+        if (!prefs || typeof prefs !== "object") return;
+        var theme = prefs.theme;
+        if (theme === "blue" || theme === "teal" || theme === "warm" || theme === "cryo" || theme === "one-dark") {
+          document.documentElement.setAttribute("data-theme", theme);
+        }
+      } catch (e) {
+        /* private mode / malformed JSON — keep the blue default */
+      }
+    })();
+  </script>
+  <!-- P0 首开优化：命中上次选择的节点时直接进入 /node/<id>/，省掉一次完整 boot（root 页面 → /api/node-list → 整页跳转）。
+       只认带 ts 且 7 天内的记录（NODE_SELECTION_TTL_MS）；用户显式选择「返回本机 / 返回节点列表」时写入
+       sessionDae.node-local-view 标记，7 天内的标记一律压过早跳（避免死循环）。同步脚本必须先于 module 入口执行。 -->
+  <script>
+    (function () {
+      try {
+        if (location.pathname !== "/" && location.pathname !== "/index.html") return;
+        var TTL = 7 * 24 * 60 * 60 * 1000;
+        var now = Date.now();
+        var local_raw = localStorage.getItem("sessionDae.node-local-view");
+        if (local_raw) {
+          var lv = JSON.parse(local_raw);
+          if (lv && typeof lv.ts === "number" && now - lv.ts <= TTL) return;
+        }
+        var raw = localStorage.getItem("sessionDae.node-selection");
+        if (!raw) return;
+        var v = JSON.parse(raw);
+        if (!v || typeof v.node_id !== "string" || !v.node_id || v.node_id.length > 256) return;
+        if (typeof v.ts !== "number" || now - v.ts > TTL) return;
+        location.replace("/node/" + encodeURIComponent(v.node_id) + "/");
+      } catch (e) {
+        /* private mode / malformed JSON — fall through to the normal boot */
+      }
+    })();
+  </script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}body{color:#1f2328;background:#f6f8fa;height:100vh;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,sans-serif;overflow:hidden}
+    html[data-theme=teal] body{color:#17201f;background:#f3f6f6}html[data-theme=warm] body{color:#1d1b17;background:#f6f4ef}html[data-theme=cryo] body{color:#e4f0f2;background:#06090c}html[data-theme=one-dark] body{color:#abb2bf;background:#282c34}
+    #root{height:100vh}#boot-skeleton{background:#f6f8fa}html[data-theme=teal] #boot-skeleton{background:#f3f6f6}html[data-theme=warm] #boot-skeleton{background:#f6f4ef}html[data-theme=cryo] #boot-skeleton{background:#06090c}html[data-theme=one-dark] #boot-skeleton{background:#282c34}
+    #boot-skeleton .boot-note{color:#59636e}html[data-theme=teal] #boot-skeleton .boot-note{color:#4f625e}html[data-theme=warm] #boot-skeleton .boot-note{color:#645d52}html[data-theme=cryo] #boot-skeleton .boot-note{color:#93a8b0}html[data-theme=one-dark] #boot-skeleton .boot-note{color:#8b93a1}
+    #boot-skeleton .boot-spinner{border:2px solid #d8dee4;border-top-color:#0969da;border-radius:50%;width:22px;height:22px;animation:.8s linear infinite boot-spin}
+    html[data-theme=teal] #boot-skeleton .boot-spinner{border-color:#0f766e #d9e2df #d9e2df}html[data-theme=warm] #boot-skeleton .boot-spinner{border-color:#b45309 #e4dfd4 #e4dfd4}html[data-theme=cryo] #boot-skeleton .boot-spinner{border-color:#4fe0d6 #1c2a31 #1c2a31}html[data-theme=one-dark] #boot-skeleton .boot-spinner{border-color:#61afef #3e4451 #3e4451}
+    @keyframes boot-spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){#boot-skeleton .boot-spinner{animation:none}}
+    noscript div{color:#59636e!important}html[data-theme=teal] noscript div{color:#4f625e!important}html[data-theme=warm] noscript div{color:#645d52!important}html[data-theme=cryo] noscript div{color:#93a8b0!important}html[data-theme=one-dark] noscript div{color:#8b93a1!important}
+  </style>
+  <!-- 应用入口（Vite 开发服务器直接加载 TS 源码；生产构建后替换为 dist/assets 下的哈希产物） -->
+  <script type="module" src="/src/main.ts"></script>
+</head>
+<body>
+  <div id="root">
+    <div
+      id="boot-skeleton"
+      role="status"
+      aria-live="polite"
+      style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;"
+    >
+      <div style="font-size:18px;font-weight:600;letter-spacing:0.2px;">sessionDae</div>
+      <div class="boot-spinner" aria-hidden="true"></div>
+      <div class="boot-note" style="font-size:13px;">正在加载…</div>
+    </div>
+  </div>
+  <noscript>
+    <div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;color:#59636e;">
+      sessionDae 需要启用 JavaScript 才能运行。
+    </div>
+  </noscript>
+</body>
+</html>

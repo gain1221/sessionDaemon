@@ -1,0 +1,111 @@
+// sessionDae/client/src/protocol/messages.ts
+//
+// 前后端 WebSocket 协议的消息类型常量（与 sessionDae/server/protocol.mjs 的 MSG 一一对应）
+// 与手写的判别联合类型定义。
+//
+// 约定：
+//   - C→S：浏览器发给服务端的消息（client-to-server）；
+//   - S→C：服务端广播/单播给浏览器的消息（server-to-client）；
+//   - 所有字段与后端 ws/*、services/protocol 的构造保持一致；新增字段（如 local-config 相关）
+//     以增量方式标注。
+
+/** WebSocket 消息类型常量（键名与值必须与服务端 protocol.mjs 的 MSG 完全一致）。 */
+export const MSG = {
+  // ---- Client → Server ----
+  INPUT: "input",
+  INPUT_SUBMIT: "input-submit",
+  SESSION_AUTO_SUBMIT: "session-auto-submit",
+  RESIZE: "resize",
+  FEATURE: "feature",
+  SESSION_CREATE: "session-create",
+  SESSION_STOP: "session-stop",
+  SESSION_DELETE: "session-delete",
+  SESSION_SWITCH: "session-switch",
+  SESSION_ACTIVATE: "session-activate",
+  SESSION_RESTORE: "session-restore",
+  SESSION_RENAME: "session-rename",
+  INPUT_FOCUS: "input-focus",
+  DIALOG_RESPOND: "dialog-respond",
+  AGENT_RECONCILE_REQUEST: "agent-reconcile-request",
+  SHELL_OUTPUT_REQUEST: "shell-output-request",
+  SHELL_KILL: "shell-kill",
+  CLIENT_INTERESTS: "client-interests",
+  INTERRUPT: "interrupt",
+  // ---- Server → Client ----
+  DATA: "data",
+  STRUCTURED_EVENT: "structured-event",
+  STATUS: "status",
+  INTERRUPT_ACK: "interrupt-ack",
+  SESSION_CREATED: "session-created",
+  SESSION_DRAFT: "session-draft",
+  SESSION_ENDED: "session-ended",
+  SESSION_DELETED: "session-deleted",
+  SESSION_RESPAWNED: "session-respawned",
+  INPUT_WAKE: "input-wake",
+  SESSION_LIST: "session-list",
+  SESSION_SNAPSHOT: "session-snapshot",
+  SNAPSHOT_UNAVAILABLE: "snapshot-unavailable",
+  SESSION_SUPERSEDED: "session-superseded",
+  SESSION_RENAMED: "session-renamed",
+  SESSION_STATUS_SNAPSHOT: "session-status-snapshot",
+  ATTACHMENT_UPDATE: "attachment-update",
+  DIALOG_STATE: "dialog-state",
+  AGENT_RECONCILE_REPLY: "agent-reconcile-reply",
+  SHELLS_STATE: "shells-state",
+  SHELL_OUTPUT: "shell-output",
+  SHELL_KILL_ACK: "shell-kill-ack",
+  ERROR: "error",
+  SESSION_UPDATED: "session-updated",
+  DISPATCH_EVENT: "dispatch-event",
+  FEATURE_UPDATE: "feature-update",
+  PROVIDER_LIST: "provider-list",
+  TEAM_CREATE: "team-create",
+  TEAM_DISSOLVE: "team-dissolve",
+  TEAM_LIST: "team-list",
+  TEAM_TASKS_LIST: "team-tasks-list",
+  TEAM_TASK_CREATE: "team-task-create",
+  TEAM_REASSIGN_LEAD: "team-reassign-lead",
+  TEAM_CREATED: "team-created",
+  TEAM_DISSOLVED: "team-dissolved",
+  TEAM_LIST_SNAPSHOT: "team-list-snapshot",
+  TEAM_MEMBER_ADDED: "team-member-added",
+  TEAM_LEAD_CHANGED: "team-lead-changed",
+  TEAM_TASKS_SNAPSHOT: "team-tasks-snapshot",
+  TEAM_TASK_UPDATED: "team-task-updated",
+  TEAM_TASK_REMOVED: "team-task-removed",
+  TEAM_META_CHANGED: "team-meta-changed",
+  UPDATE_DEFER: "update-defer",
+  UPDATE_INSTALL_NOW: "update-install-now",
+  UPDATE_STATUS: "update-status",
+  SERVER_HELLO: "server-hello",
+  UPDATE_DOWNLOADING: "update-downloading",
+  UPDATE_DOWNLOAD_PROGRESS: "update-download-progress",
+  UPDATE_STAGED: "update-staged",
+  UPDATE_INSTALLING: "update-installing",
+  UPDATE_COUNTDOWN: "update-countdown",
+  UPDATE_CANCELLED: "update-cancelled",
+  UPDATE_DEFERRED_BLOCKED: "update-deferred-blocked",
+  UPDATE_APPLIED: "update-applied",
+  UPDATE_INSTALL_REJECTED: "update-install-rejected",
+  AUTO_UPDATE_SCANNER_DISABLED: "auto-update-scanner-disabled",
+  CANON_SYNC_PROGRESS: "canon-sync-progress",
+  UI_PREFS_GET: "ui-prefs-get",
+  UI_PREFS_UPDATE: "ui-prefs-update",
+  UI_PREFS_SNAPSHOT: "ui-prefs-snapshot",
+  UI_PREFS_CHANGED: "ui-prefs-changed",
+  AGENTS_CHANGED: "agents-changed",
+  /** 本地自有配置（.sedae-config.yaml）热更新（S→C 增量消息，本地模式）：payload 见 LocalConfigChangedMessage。 */
+  LOCAL_CONFIG_CHANGED: "local-config-changed",
+  STANDBY_CHANGED: "standby-changed",
+  /** 智能伙伴唤醒进行中的回复流式片段（S→C）：text 为累计全文，done=true 表示本次唤醒的流结束。 */
+  STANDBY_STREAM: "standby-stream",
+  STANDBY_OPEN: "standby-open",
+  WHEEL_DEBUG_EVENT: "wheel-debug-event",
+  HISTORY_REQUEST: "history-request",
+  HISTORY_REPLY: "history-reply",
+  NODE_INPUT: "node-input",
+  NODE_EVENT_PUBLISH: "node-event-publish",
+} as const;
+
+export type MsgKey = keyof typeof MSG;
+export type MsgValue = (typeof MSG)[MsgKey];

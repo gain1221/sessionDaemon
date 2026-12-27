@@ -1,0 +1,27 @@
+# 依赖
+node_modules/
+
+# 构建产物（由 scripts/build.mjs / desktop/build-exe.mjs / scripts/sync-assets.mjs 生成）
+client/dist/
+client/public/pdfjs/
+desktop/dist/
+
+# 运行日志与本地数据
+logs/
+*.log
+
+# 环境变量与本地私有配置（.env.example 保留）
+.env
+.env.*
+!.env.example
+*.local
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 其他临时产物
+*.tsbuildinfo
+coverage/

@@ -1,0 +1,17 @@
+/* sessionDae/client/src/styles/transcript.css
+ * 对话与终端渲染：气泡、消息、代码块、工具卡片、最小地图、思考与内联代码。
+ */
+.sessionDae-chat-empty{text-align:center;font:600 21px/1.75 var(--workspace-font);color:var(--ink);overflow-wrap:anywhere;pointer-events:none;padding:calc(28px + clamp(18px,15dvh,160px)) 17px 14px;position:absolute;inset:0;overflow:auto}
+.sessionDae-chat-empty small,.sessionDae-question-empty span{font:400 12px/1.75 var(--workspace-font);color:var(--muted);margin-top:5px;display:block}
+.sessionDae-code-title{display:none}
+.sessionDae-results-label{font:500 11px/1.6 var(--sessionDae-ui-font);color:var(--muted);padding:8px 10px}
+.sessionDae-code-expand{z-index:1;position:absolute;top:6px;right:8px}
+.CodeBlockHost_:has(.CodeBlockCopyMobile_) .sessionDae-code-title{font:600 13px/1.5 var(--sessionDae-ui-font);background:var(--soft);color:var(--ink);padding:8px 82px 8px 12px;display:block}
+.sessionDae-selection-ask{z-index:2250;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:550 12px var(--workspace-font);cursor:pointer;border-radius:10px;align-items:center;gap:5px;padding:8px 10px;display:flex;position:fixed;box-shadow:0 4px 16px #24180020}
+.sessionDae-message-clamp{max-height:12em;-webkit-mask-image:linear-gradient(#000 80%,#0000);mask-image:linear-gradient(#000 80%,#0000);overflow:hidden!important}
+.sessionDae-reply-stats{color:var(--muted);margin-top:6px;font-size:11px;display:block}
+[data-hide-stats] .sessionDae-reply-stats{display:none}
+.sessionDae-code-title+div{max-height:min(52vh,480px);overflow:auto!important}
+html[data-theme=cryo] .sessionDae-bubble-root{isolation:isolate;position:relative}
+html[data-theme=cryo] .sessionDae-bubble-root:before{content:"";z-index:-1;pointer-events:none;background-image:linear-gradient(rgba(var(--sessionDae-info-rgb), .035) 1px, transparent 1px), linear-gradient(90deg, rgba(var(--sessionDae-info-rgb), .035) 1px, transparent 1px);background-size:28px 28px;position:absolute;inset:0}
+.sessionDae-minimap-active{will-change:box-shadow, filter;animation:1.2s ease-in-out infinite sessionDae-minimap-pulse}

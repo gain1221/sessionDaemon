@@ -1,0 +1,262 @@
+/* sessionDae/client/src/styles/layout.css
+ * 整体布局：桌面外壳（sessionDae-desktop）、分栏与工作区主框架。
+ */
+.sessionDae-workspace-nav,.sessionDae-workspace-pane{color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,sans-serif}
+.sessionDae-desktop.sessionDae-nav-hidden>:has(>.sessionDae-workspace-head){display:none!important}
+.sessionDae-workspace-nav{box-sizing:border-box;min-height:0;background:var(--rail)!important;border-right:1px solid var(--line)!important;padding:0 8px 11px!important}
+.sessionDae-workspace-nav .sessionDae-workspace-head{flex:none;height:50px;min-height:50px;overflow:visible;border:0!important;gap:4px!important;padding:0 2px 0 5px!important}
+.sessionDae-workspace-nav>.sessionDae-sidebar-list{scrollbar-gutter:auto;scrollbar-width:thin;min-height:0;padding:3px 0 12px!important}
+.sessionDae-workspace-nav .sessionDae-session-row{cursor:pointer;grid-template-columns:minmax(0,1fr);min-width:0;position:relative;box-shadow:none!important;background:0 0!important;border:1px solid #0000!important;border-radius:10px!important;gap:4px!important;margin:0!important;display:grid!important}
+.sessionDae-workspace-nav .sessionDae-session-active{background:var(--accent-bg)!important;border-color:var(--accent-line)!important;padding:0!important}
+.sessionDae-workspace-nav .sessionDae-session-active:before,.sessionDae-workspace-nav .sessionDae-session-active:after{display:none!important}
+.sessionDae-workspace-nav .sessionDae-session-active>div{grid-template-columns:minmax(0,1fr);min-width:0;box-shadow:none!important;background:0 0!important;border:none!important;gap:4px!important;display:grid!important}
+.sessionDae-workspace-nav .sessionDae-session-row:not(.sessionDae-session-active):is(:hover,:focus-within){background:var(--hover)!important}
+.sessionDae-workspace-pane.single{box-shadow:none!important;border:0!important;border-radius:0!important;margin:0!important}
+.sessionDae-desktop .sessionDae-bubble-root{position:relative;container:workspace/inline-size;background:var(--bg)!important}
+.sessionDae-desktop .sessionDae-bubble-root>div:first-child{min-width:0;container:composer/inline-size}
+.sessionDae-workspace-pane.single .sessionDae-session-head>button[title=Close\ pane]{display:none}
+.sessionDae-desktop [data-bubble-column]{width:min(790px,90%)!important;max-width:790px!important;margin-inline:auto!important;padding-inline:4px!important}
+.sessionDae-desktop .sessionDae-user-line{justify-content:flex-end!important;margin:0 0 25px!important;display:flex!important}
+.sessionDae-desktop .sessionDae-user-line>div{background:var(--soft)!important;width:fit-content!important;max-width:88%!important;box-shadow:none!important;border:0!important;border-radius:19px!important;margin-left:auto!important;padding:10px 16px!important}
+.sessionDae-desktop .sessionDae-user-line>div>div[title]{display:none}
+.sessionDae-desktop .sessionDae-user-line>div>div:not([title]),.sessionDae-desktop .MsgCopyHost_>div:first-child{color:var(--ink)!important;max-width:100%!important;font-size:15px!important;line-height:1.8!important}
+.sessionDae-desktop .MsgCopyActions_{opacity:1;pointer-events:auto;transform:none;box-shadow:none!important;background:0 0!important;border:none!important}
+.sessionDae-desktop .MsgCopyBtn_{background:0 0!important;border:0!important}
+.sessionDae-desktop .MsgCopyActions_:not(:hover,:focus-within,.on) .MsgCopyBtn_+button{opacity:0}
+.sessionDae-desktop .sessionDae-bubble-root>div:first-child .sessionDae-composer{isolation:isolate;flex:none;position:relative;width:min(790px,90%)!important;max-width:790px!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:0 0!important;border:0!important;border-radius:0!important;margin:10px auto 0!important;padding:14px 12px 0!important}
+.sessionDae-desktop .sessionDae-composer:before,.sessionDae-question-box{background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:21px!important;box-shadow:0 3px 14px #00000009,0 1px 3px #00000008!important}
+.sessionDae-desktop .sessionDae-composer:before{content:"";z-index:-1;pointer-events:none;position:absolute;inset:0 0 45px}
+.sessionDae-desktop .sessionDae-composer:focus-within:before,.sessionDae-question-box:focus-within{border-color:var(--muted)!important}
+.sessionDae-desktop .sessionDae-input-outer{padding:0!important}
+.sessionDae-desktop .sessionDae-textbox{flex-direction:column;min-width:0;display:flex;gap:0!important;padding:0!important}
+.sessionDae-desktop .sessionDae-textbox>span,.sessionDae-desktop .sessionDae-textbox>button[aria-label="show skill bar"]{display:none!important}
+.sessionDae-desktop .sessionDae-textbox>textarea,.sessionDae-question-box textarea{resize:none;width:100%;display:block;box-sizing:border-box!important;min-height:55px!important;max-height:160px!important;color:var(--ink)!important;background:0 0!important;border:0!important;flex:auto!important;padding:2px 6px!important;font:15px/1.6 -apple-system,BlinkMacSystemFont,PingFang SC,sans-serif!important}
+.sessionDae-desktop .sessionDae-textbox>textarea+div{z-index:3;position:absolute;top:100%;right:0}
+.sessionDae-desktop .sessionDae-textbox>textarea+div>button:only-child:not([aria-label=停止]),.sessionDae-question-box button[aria-label=发送btw]{place-items:center;background:var(--sessionDae-btn-bg)!important;color:var(--sessionDae-btn-ink)!important;opacity:1!important;width:32px!important;min-width:32px!important;height:32px!important;box-shadow:none!important;border:0!important;border-radius:50%!important;padding:0!important;display:grid!important}
+.sessionDae-dock-status{display:contents}
+.sessionDae-desktop .sessionDae-dock-status{height:45px;color:var(--muted);scrollbar-width:none;white-space:nowrap;align-items:center;gap:7px;margin:0 -12px;padding:0 8px 4px;font:12px/1.6 -apple-system,BlinkMacSystemFont,PingFang SC,sans-serif;display:flex;overflow:auto}
+.sessionDae-desktop .sessionDae-dock-status>div:first-child{max-width:100%;background:0 0!important;border:none!important;flex:none!important;height:auto!important;margin:0!important;padding:0!important}
+.sessionDae-desktop .sessionDae-dock-status>div:first-child>div>span:last-child{display:none}
+.sessionDae-workspace-nav{padding-bottom:9px!important}
+.sessionDae-workspace-nav .sessionDae-workspace-head{height:54px;min-height:54px;padding:0 3px 0 4px!important}
+.sessionDae-workspace-nav>.sessionDae-sidebar-list{overscroll-behavior:contain;border-top:1px solid var(--line);scroll-padding:6px;container:sessionlist/inline-size;padding-top:4px!important;overflow-x:hidden!important}
+.sessionDae-workspace-nav .sessionDae-session-row,.sessionDae-workspace-nav .sessionDae-session-active>div{opacity:1!important;border-radius:11px!important;gap:3px!important}
+.sessionDae-workspace-nav .sessionDae-session-row:not(.sessionDae-session-active),.sessionDae-workspace-nav .sessionDae-session-active>div{padding:8px 10px 10px!important}
+.sessionDae-desktop div:has(>.sessionDae-link-status){height:42px!important;padding-inline:14px!important}
+.sessionDae-workspace-pane.single .sessionDae-session-head>button[title=Close\ pane],.sessionDae-desktop .sessionDae-turn-time,.sessionDae-desktop .sessionDae-turn-identity,.sessionDae-desktop .sessionDae-user-line>div>div[title]{display:none!important}
+.sessionDae-desktop .sessionDae-bubble-root>div:first-child .sessionDae-composer,.sessionDae-desktop [data-bubble-column]{width:min(790px,100% - 44px)!important}
+.sessionDae-desktop [data-bubble-column]{padding-inline:2px!important}
+.sessionDae-desktop .sessionDae-user-line>div,.sessionDae-past-question{border-radius:17px 17px 5px!important;padding:10px 15px!important}
+.sessionDae-desktop .MsgCopyHost_>div:first-child{line-height:1.75!important}
+.sessionDae-desktop .MsgCopyActions_>div:first-of-type{height:25px!important;box-shadow:none!important;background:0 0!important;border:none!important}
+.sessionDae-desktop .MsgCopyActions_:not(.on) .MsgCopyBtn_>span[aria-live],.sessionDae-desktop .MsgCopyActions_>div:first-of-type>span{display:none!important}
+.sessionDae-desktop .MsgCopyActions_:not(:hover,:focus-within,.on) .MsgCopyBtn_:last-child{opacity:0}
+.sessionDae-desktop .MsgCopyActions_ .MsgCopyBtn_{color:var(--muted)!important;padding:5px!important}
+.sessionDae-desktop .MsgCopyActions_ .MsgCopyBtn_:hover{color:var(--blue)!important}
+.sessionDae-desktop .MsgCopyHost_ code:not(pre code),.sessionDae-question-thread code:not(pre code){border:1px solid color-mix(in srgb,var(--line) 75%,transparent);background:var(--surface)!important;border-radius:5px!important;padding:1px 5px!important}
+.sessionDae-desktop .sessionDae-bubble-root>div:first-child .sessionDae-composer{margin-top:9px!important;padding-top:11px!important}
+.sessionDae-desktop .sessionDae-composer:before,.sessionDae-question-box{border-color:color-mix(in srgb,var(--ink) 9%,var(--line))!important;border-radius:18px!important;box-shadow:0 2px 4px #00000004,0 6px 22px #00000006!important}
+.sessionDae-desktop .sessionDae-composer:before{bottom:39px}
+.sessionDae-desktop .sessionDae-composer:focus-within:before,.sessionDae-question-box:focus-within{border-color:color-mix(in srgb,var(--blue) 55%,var(--line))!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 9%,transparent)!important}
+.sessionDae-desktop .sessionDae-textbox{grid-template-columns:minmax(0,1fr) auto;display:grid!important}
+.sessionDae-desktop .sessionDae-textbox>textarea,.sessionDae-question-box textarea{min-width:0;caret-color:var(--blue);grid-area:1/1;min-height:52px!important;max-height:min(200px,28dvh)!important}
+.sessionDae-desktop .sessionDae-textbox>textarea::placeholder,.sessionDae-question-box textarea::placeholder{color:color-mix(in srgb,var(--muted) 80%,var(--surface))}
+.sessionDae-desktop .sessionDae-textbox>textarea+div{top:calc(100% + 7px)}
+.sessionDae-desktop .sessionDae-textbox>textarea+div>button[aria-label=发送]:disabled,.sessionDae-question-box>div>button[aria-label=发送btw]:disabled{color:var(--muted)!important;background:var(--soft)!important}
+.sessionDae-desktop .sessionDae-dock-status{font-variant-numeric:tabular-nums;gap:7px;height:39px;padding:0 5px;font-size:11.5px}
+.sessionDae-workspace-nav .sessionDae-workspace-head{gap:3px!important;padding:0 4px 0 3px!important}
+.sessionDae-workspace-nav>.sessionDae-sidebar-list{border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
+.sessionDae-workspace-nav>.sessionDae-sidebar-list>.sessionDae-list-section+.sessionDae-list-section{margin-top:3px!important}
+.sessionDae-workspace-nav .sessionDae-list-section .sessionDae-section-header{text-transform:none!important;letter-spacing:0!important;color:color-mix(in srgb,var(--ink) 75%,var(--muted))!important;border-radius:8px!important;gap:8px!important;font-size:12.5px!important;font-weight:550!important}
+.sessionDae-workspace-nav>.sessionDae-sidebar-list>.sessionDae-list-section .sessionDae-section-header{height:34px!important}
+.sessionDae-workspace-nav .sessionDae-section-header>span{gap:8px!important}
+.sessionDae-workspace-nav .sessionDae-section-header svg{color:var(--muted)}
+.sessionDae-workspace-nav .sessionDae-list-section .sessionDae-section-header>span:last-child>span{font-variant-numeric:tabular-nums;min-width:19px;background:color-mix(in srgb,var(--ink) 6%,transparent)!important;color:var(--muted)!important;border-radius:6px!important;padding:0 5px!important;font-weight:550!important;line-height:17px!important}
+.sessionDae-workspace-nav .sessionDae-list-section[data-section=Active][data-empty=false] .sessionDae-section-header>span:first-child svg{color:var(--green)}
+.sessionDae-workspace-nav .sessionDae-list-section[data-section=Active][data-empty=false] .sessionDae-section-header>span:last-child>span{background:color-mix(in srgb,var(--green) 10%,transparent)!important;color:var(--green)!important}
+.sessionDae-workspace-nav .sessionDae-section-header:is(:hover,:focus-visible){color:var(--ink)!important;background:color-mix(in srgb,var(--ink) 4%,transparent)!important}
+.sessionDae-desktop .sessionDae-textbox{grid-template-columns:auto auto minmax(0,1fr)!important;align-items:start!important}
+.sessionDae-desktop .sessionDae-textbox>button[aria-label^=btw]{flex:none;grid-area:1/1;justify-content:center;align-items:center;border:1px solid var(--line)!important;height:30px!important;color:var(--blue)!important;background:var(--surface)!important;border-radius:9px!important;gap:0!important;margin:0 5px 0 2px!important;padding:0 9px!important;font:600 12.5px/1 ui-monospace,Menlo,monospace!important;display:inline-flex!important}
+.sessionDae-desktop .sessionDae-textbox>button[aria-label^=btw] span{opacity:.65;color:inherit!important;font-weight:500!important}
+.sessionDae-desktop .sessionDae-textbox>button[aria-label^=btw]:is(:hover,:focus-visible){background:var(--accent-bg)!important;border-color:var(--accent-line)!important}
+.sessionDae-desktop .sessionDae-textbox:has(.sessionDae-input-chevron)>textarea{grid-area:1/3;padding:3px 5px 2px 2px!important}
+.sessionDae-desktop{--workspace-font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;font:14px/1.6 var(--workspace-font);color:var(--ink)}
+.sessionDae-desktop :is(.sessionDae-composer,.sessionDae-questions,div:has(>.sessionDae-link-status),.sessionDae-session-head,div:has(>[data-bubble-column])){font:14px/1.6 var(--workspace-font);color:var(--ink)}
+.sessionDae-desktop svg{vertical-align:middle;flex:none}
+.sessionDae-desktop div:has(>[data-bubble-column]){scrollbar-width:thin;scrollbar-color:var(--line) transparent;overscroll-behavior:contain;scroll-padding:0;background:var(--bg)!important;padding:0!important}
+.sessionDae-desktop [data-bubble-column]{font:15px/1.75 var(--workspace-font);color:var(--ink);overflow-wrap:anywhere;padding:28px 2px 14px!important}
+.sessionDae-desktop .sessionDae-user-line>div>div:not([title]),.sessionDae-desktop .MsgCopyHost_>div:first-child{font:15px/1.75 var(--workspace-font)!important;color:var(--ink)!important}
+.sessionDae-desktop .MsgCopyHost_{margin-bottom:0}
+.sessionDae-desktop div:has(>.MsgCopyHost_){margin:0!important}
+.sessionDae-desktop .MsgCopyHost_>div:nth-child(2){margin:8px 0 0 -5px!important}
+.sessionDae-desktop .MsgCopyHost_ .MsgCopyActions_{opacity:1!important;pointer-events:auto!important;transform:none!important}
+.sessionDae-desktop .MsgCopyActions_ .MsgCopyBtn_{border-radius:6px!important;width:auto!important;height:25px!important}
+.sessionDae-desktop .MsgCopyActions_ .MsgCopyBtn_:hover{background:var(--hover)!important}
+.sessionDae-desktop :is(.MsgCopyHost_,.sessionDae-question-thread) .sessionDae-inline-code{border:1px solid color-mix(in srgb,var(--line) 75%,transparent);background:var(--surface);border-radius:5px;padding:1px 5px;color:var(--ink)!important;font:13px/1.7 var(--sessionDae-code-font)!important}
+.sessionDae-desktop :is(.MsgCopyHost_,.sessionDae-question-thread) .CodeBlockHost_{border:1px solid var(--line);background:var(--surface);border-radius:12px;overflow:hidden;margin:14px 0 10px!important}
+.sessionDae-desktop :is(.MsgCopyHost_,.sessionDae-question-thread) .sessionDae-code-title{font:13px/1.75 var(--workspace-font);background:var(--soft);color:var(--ink);overflow-wrap:anywhere;padding:8px 42px 8px 12px;display:block}
+.sessionDae-desktop :is(.MsgCopyHost_,.sessionDae-question-thread) .sessionDae-code-title+div{color:var(--ink)!important;background:0 0!important;border:0!important;border-radius:0!important;margin:0!important;padding:12px!important;font:12.5px/1.75 SFMono-Regular,Menlo,Consolas,monospace!important}
+.sessionDae-desktop :is(.MsgCopyHost_,.sessionDae-question-thread) .CodeBlockCopy_{opacity:1;pointer-events:auto;background:0 0;border:none;transform:none;width:21px!important;height:23px!important;color:var(--muted)!important;top:8px!important;right:12px!important}
+.sessionDae-desktop :is(.MsgCopyHost_,.sessionDae-question-thread) .CodeBlockCopy_:hover{background:var(--hover)}
+.sessionDae-desktop div:has(>.sessionDae-link-status){font:13px/1.6 var(--workspace-font);gap:9px;background:var(--bg)!important;border-bottom:1px solid var(--line)!important}
+.sessionDae-desktop div:has(>.sessionDae-link-status)>button{width:27px;height:27px;color:var(--muted);border-radius:8px;padding:5px}
+.sessionDae-desktop div:has(>.sessionDae-link-status)>button[aria-expanded=false]{order:-1}
+.sessionDae-desktop .sessionDae-session-head .sessionDae-inspect-btn{font:12px/1.6 var(--workspace-font)!important;gap:4px!important;height:auto!important}
+.sessionDae-desktop .sessionDae-questions>header{gap:5px;padding:0 13px 0 20px}
+.sessionDae-desktop .sessionDae-questions>header>strong{margin-left:0}
+.sessionDae-desktop .sessionDae-questions>header>svg{color:var(--ink)}
+.sessionDae-desktop .sessionDae-questions>header button{color:var(--muted)}
+.sessionDae-desktop .sessionDae-questions .sessionDae-question-thread{line-height:1.75}
+.sessionDae-desktop .sessionDae-questions .sessionDae-question-box textarea{font:14px/1.6 var(--workspace-font)!important}
+.sessionDae-desktop .sessionDae-question-box .sessionDae-tool,.sessionDae-desktop .sessionDae-attach-tools>.sessionDae-tool{color:var(--muted);width:29px;height:31px;padding:6px;display:inline-flex}
+.sessionDae-desktop .sessionDae-feature-row,.sessionDae-desktop .sessionDae-question-box>div{gap:3px!important}
+.sessionDae-desktop .sessionDae-permission,.sessionDae-desktop .sessionDae-feature-row>.sessionDae-chip{font:12px/1.6 var(--workspace-font)!important;gap:4px!important;height:31px!important;padding:5px 6px!important}
+.sessionDae-desktop .sessionDae-composer .sessionDae-textbox>button[aria-label^=btw]{letter-spacing:normal!important;min-width:0!important}
+.sessionDae-desktop .sessionDae-composer .sessionDae-textbox>button[aria-label^=btw] span{letter-spacing:normal!important;margin:0!important}
+.sessionDae-desktop .sessionDae-composer .sessionDae-textbox textarea{font-family:var(--workspace-font)!important}
+.sessionDae-desktop .sessionDae-composer .sessionDae-feature-row .sessionDae-chip__name{text-overflow:ellipsis;min-width:0;overflow:hidden}
+.sessionDae-desktop .sessionDae-workspace-controls{margin-right:39px}
+.sessionDae-desktop .sessionDae-dock-status>div:first-child>div{gap:7px!important}
+.sessionDae-desktop .sessionDae-dock-status>div:first-child>div>span{font:11.5px/1.6 var(--workspace-font)!important;font-variant-numeric:tabular-nums!important}
+.sessionDae-desktop .sessionDae-dock-status>div:first-child>div>span:first-child{margin-right:-2px}
+.sessionDae-desktop .sessionDae-dock-status{font-family:var(--workspace-font)}
+.sessionDae-desktop :is(.sessionDae-composer,.sessionDae-side-composer) .quick-row .quick-add{border:1px solid var(--line);background:var(--bg)}
+.sessionDae-desktop :is(.sessionDae-composer,.sessionDae-side-composer) .quick-row .quick-add:is(:hover,[aria-expanded=true]){color:var(--blue);background:var(--accent-bg);border-color:var(--accent-line)}
+.sessionDae-workspace-nav{flex:none}
+.sessionDae-workspace-nav .sessionDae-gear-avatar-img{border:1px solid color-mix(in srgb,var(--blue) 28%,var(--line));box-sizing:border-box;width:28px!important;height:28px!important}
+.sessionDae-workspace-nav .sessionDae-gear-badge{background:var(--surface)!important;color:var(--muted)!important}
+.sessionDae-workspace-nav .sessionDae-workspace-head button[aria-label=切换主题] svg{width:15px;height:15px}
+.sessionDae-workspace-nav .sessionDae-sidebar-list{scrollbar-color:color-mix(in srgb,var(--ink) 13%,transparent) transparent}
+.sessionDae-workspace-nav .sessionDae-session-row .sessionDae-session-card-top{padding-right:12px}
+.sessionDae-workspace-nav .sessionDae-session-row:is(:hover,:focus-within) .sessionDae-session-card-top{padding-right:28px}
+.sessionDae-workspace-nav .sessionDae-session-row[data-state=stopped]:is(:hover,:focus-within) .sessionDae-session-card-top{padding-right:54px}
+.sessionDae-workspace-nav .sessionDae-session-name{letter-spacing:normal!important;line-height:19px!important}
+.sessionDae-workspace-nav .sessionDae-session-active .sessionDae-session-name{font-weight:600!important}
+.sessionDae-workspace-nav .sessionDae-session-row .sessionDae-session-path+div>span:has(+.sessionDae-card-mode){text-overflow:ellipsis;min-width:0;overflow:hidden;font:inherit!important;color:inherit!important}
+.sessionDae-workspace-nav .sessionDae-section-header .sessionDae-fold-chevron{width:13px;height:13px}
+.sessionDae-workspace-nav .sessionDae-section-header>span:last-child>span{box-sizing:border-box!important;min-width:19px!important}
+.sessionDae-workspace-nav .sessionDae-section-header>span:first-child{gap:8px!important}
+.sessionDae-workspace-nav .sessionDae-workspace-folder{height:36px}
+.sessionDae-workspace-nav .sessionDae-workspace-branches .sessionDae-list-section .sessionDae-section-header{gap:7px!important;height:32px!important;padding:0 6px!important;font-weight:600!important}
+.sessionDae-workspace-nav .sessionDae-workspace-branches .sessionDae-section-header>span{gap:7px!important}
+.sessionDae-workspace-nav .sessionDae-workspace-branches .sessionDae-section-header>span:last-child>span{min-width:18px!important;font-size:11px!important;line-height:17.6px!important}
+.sessionDae-workspace-nav .sessionDae-workspace-footer{flex:none}
+.sessionDae-desktop{--workspace-font:var(--sessionDae-ui-font)}
+.sessionDae-desktop :is(.sessionDae-workspace-nav,.sessionDae-workspace-nav button,.sessionDae-workspace-nav input,.sessionDae-tool,.sessionDae-feature-row .sessionDae-chip,.sessionDae-question-box textarea,.quick-row,.quick-panel){font-family:var(--sessionDae-ui-font)!important}
+.sessionDae-desktop .sessionDae-user-line>div>div:not([title]),.sessionDae-desktop .MsgCopyHost_>div:first-child{font:15px/1.75 var(--sessionDae-ui-font)!important}
+.sessionDae-desktop .sessionDae-workspace-nav .sessionDae-session-name{font:550 13px/19px var(--sessionDae-ui-font)!important}
+.sessionDae-desktop .sessionDae-workspace-nav .sessionDae-session-active .sessionDae-session-name{font-weight:600!important}
+.sessionDae-desktop .sessionDae-session-row .sessionDae-session-path{font:11px/16px var(--sessionDae-code-font)!important}
+.sessionDae-desktop .sessionDae-session-row .sessionDae-session-path+div{font:11.5px/16px var(--sessionDae-ui-font)!important}
+.sessionDae-desktop .sessionDae-session-row .sessionDae-session-path+div>span{font-family:inherit!important}
+.sessionDae-desktop .sessionDae-user-line>div{border-radius:17px 17px 5px!important;padding:10px 15px!important}
+.sessionDae-desktop .sessionDae-user-line{margin-bottom:21px!important}
+.sessionDae-desktop .sessionDae-question-reply{font:14px/1.75 var(--sessionDae-ui-font)}
+.sessionDae-desktop .sessionDae-question-reply .sessionDae-quote{color:var(--blue);margin-left:5px}
+.sessionDae-desktop .sessionDae-questions.sessionDae-side-large{z-index:130;border:0;max-width:none;position:fixed;inset:0;width:100vw!important}
+.sessionDae-desktop div:has(>.sessionDae-link-status)>.sessionDae-focus-mode{width:auto;height:auto;font:400 12px/1.6 var(--sessionDae-ui-font);gap:5px;padding:7px}
+.sessionDae-desktop.sessionDae-focused .sessionDae-bubble-root>div:first-child .sessionDae-composer,.sessionDae-desktop.sessionDae-focused [data-bubble-column]{max-width:860px!important}
+.sessionDae-workspace-nav .sessionDae-dense .sessionDae-session-row .sessionDae-session-path,.sessionDae-dense .sessionDae-session-path+div{display:none!important}
+.sessionDae-workspace-nav .sessionDae-dense .sessionDae-session-row:not(.sessionDae-session-active),.sessionDae-workspace-nav .sessionDae-dense .sessionDae-session-active>div{padding-block:6px!important}
+.sessionDae-desktop .sessionDae-workspace-nav .sessionDae-session-row:is(:hover,:focus-within) .sessionDae-session-card-top{padding-right:56px}
+.sessionDae-desktop .sessionDae-workspace-nav .sessionDae-session-row[data-state=stopped]:is(:hover,:focus-within) .sessionDae-session-card-top{padding-right:84px}
+.sessionDae-desktop .sessionDae-dense .sessionDae-session-actions{top:3px}
+.sessionDae-desktop :is(.MsgCopyHost_,.sessionDae-question-thread) .sessionDae-code-title{font:600 13px/1.5 var(--sessionDae-ui-font);min-height:22px;padding-right:84px}
+.sessionDae-desktop :is(.MsgCopyHost_,.sessionDae-question-thread) .CodeBlockCopy_{right:44px!important}
+.sessionDae-desktop .sessionDae-session-row.sessionDae-card-waiting .sessionDae-session-card-top :is(.sessionDae-led,.sessionDae-led-pulse,.sessionDae-led-pulse-slow){background:#d88c24!important;box-shadow:0 0 0 3px #d88c2417!important}
+.sessionDae-workspace-nav .sessionDae-workspace-folder button:first-child{gap:6px;font-size:14px;font-weight:600}
+.sessionDae-workspace-nav .sessionDae-workspace-folder button:first-child .sessionDae-fold-chevron{color:var(--muted);flex:none;width:13px}
+.sessionDae-workspace-nav .sessionDae-workspace-folder button+button{width:28px;height:28px;color:var(--muted);background:0 0;justify-content:center;padding:0}
+.sessionDae-workspace-nav .sessionDae-workspace-folder button+button svg{width:16px;height:16px}
+.sessionDae-workspace-nav .sessionDae-workspace-branches{margin-left:12px}
+.sessionDae-workspace-nav .sessionDae-workspace-branches .sessionDae-list-section{padding-left:0!important}
+.sessionDae-workspace-nav .sessionDae-sidebar-list .sessionDae-list-section .sessionDae-section-header{height:29px!important;color:var(--muted)!important;padding-inline:9px!important;font-size:12px!important;font-weight:500!important}
+.sessionDae-workspace-nav .sessionDae-sidebar-list .sessionDae-section-header>span:first-child svg{width:13px;height:13px}
+.sessionDae-workspace-nav .sessionDae-sidebar-list .sessionDae-list-section .sessionDae-section-header>span:last-child>span{min-width:16px!important;padding:0 4px!important;font-size:10.5px!important;line-height:16px!important}
+.sessionDae-desktop .sessionDae-workspace-nav .sessionDae-sidebar-list .sessionDae-session-name{font-weight:400!important}
+.sessionDae-desktop .sessionDae-workspace-nav .sessionDae-sidebar-list .sessionDae-session-active .sessionDae-session-name{font-weight:600!important}
+.sessionDae-workspace-nav .sessionDae-sidebar-list .sessionDae-session-row{position:relative;border-color:#0000!important;border-radius:8px!important}
+.sessionDae-workspace-nav .sessionDae-sidebar-list .sessionDae-session-active:before{content:"";background:var(--blue);z-index:2;pointer-events:none;border-radius:4px;width:3px;height:17px;position:absolute;inset:50% auto auto 0;transform:translateY(-50%);display:block!important}
+.sessionDae-desktop .sessionDae-workspace-nav .sessionDae-session-row[data-editing=true] .sessionDae-session-card-top{padding-right:0!important}
+.sessionDae-workspace-nav .sessionDae-sidebar-list .sessionDae-section-header>span:last-child{flex:1;gap:6px!important}
+.sessionDae-workspace-nav .sessionDae-sidebar-list .sessionDae-section-header .sessionDae-fold-chevron{margin-left:auto}
+.sessionDae-workspace-nav .sessionDae-sidebar-list>.sessionDae-list-section+.sessionDae-list-section{margin-top:10px!important}
+.sessionDae-workspace-nav .sessionDae-sidebar-list{overscroll-behavior-y:contain}
+.sessionDae-workspace-nav .sessionDae-workspace-tree+.sessionDae-workspace-tree{border-top:0;margin-top:12px;padding-top:0}
+.sessionDae-workspace-nav .sessionDae-sidebar-list .sessionDae-workspace-folder{z-index:4;background:var(--rail);gap:2px;height:40px;position:sticky;top:0}
+.sessionDae-workspace-nav .sessionDae-workspace-folder[data-drop=true]{box-shadow:inset 0 -2px var(--blue)}
+.sessionDae-workspace-nav .sessionDae-workspace-folder>button:first-child{gap:5px;padding-left:5px}
+.sessionDae-workspace-nav .sessionDae-workspace-folder>button.sessionDae-project-create{background:var(--accent-bg);width:auto;height:27px;color:var(--blue);font:600 12.5px/1.4 var(--workspace-font,system-ui);white-space:nowrap;border:1px solid #0000;border-radius:8px;flex:none;gap:3px;padding:0 9px 0 6px;transition:background-color .14s,border-color .14s}
+.sessionDae-workspace-nav .sessionDae-workspace-folder>button.sessionDae-project-create svg{stroke-width:2px;width:14px;height:14px}
+.sessionDae-workspace-nav .sessionDae-workspace-folder>button.sessionDae-project-create:is(:hover,:focus-visible){border-color:var(--accent-line);background:color-mix(in srgb,var(--blue) 16%,var(--rail))!important}
+.sessionDae-workspace-nav .sessionDae-workspace-folder>button.sessionDae-project-create:active{background:color-mix(in srgb,var(--blue) 23%,var(--rail))!important}
+.sessionDae-workspace-nav .sessionDae-workspace-folder>button.sessionDae-project-pin{flex:none;width:23px;padding:3px}
+.sessionDae-desktop .sessionDae-workspace-nav .sessionDae-sidebar-list .sessionDae-session-row:is(:hover,:focus-within) .sessionDae-session-card-top,.sessionDae-workspace-nav .sessionDae-sidebar-list .sessionDae-session-row .sessionDae-session-card-top{padding-right:0!important}
+.sessionDae-workspace-nav .sessionDae-sidebar-list .sessionDae-session-active:before{width:2px}
+.sessionDae-workspace-nav .sessionDae-workspace-folder>button.sessionDae-path-copy{width:23px;color:var(--muted);flex:none;padding:3px}
+.sessionDae-workspace-nav .sessionDae-workspace-folder[data-drop=before]{box-shadow:inset 0 2px var(--blue)}
+.sessionDae-workspace-nav .sessionDae-workspace-folder[data-drop=after]{box-shadow:inset 0 -2px var(--blue)}
+.sessionDae-workspace-nav .sessionDae-session-row .sessionDae-history-controls button{opacity:1;pointer-events:auto;width:26px;height:26px;min-height:0;color:var(--muted);cursor:pointer;box-shadow:none;background:0 0;border:0;border-radius:8px;flex:none;justify-content:center;align-items:center;padding:0;transition:background-color .14s,color .14s;display:inline-flex}
+.sessionDae-workspace-nav .sessionDae-session-row:is(:hover,:focus-within) .sessionDae-history-controls button{background:color-mix(in srgb,var(--surface) 66%,transparent);color:var(--ink)}
+.sessionDae-workspace-nav .sessionDae-session-row .sessionDae-history-controls button:is(:hover,:focus-visible){color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,var(--surface))}
+.sessionDae-workspace-nav .sessionDae-session-row .sessionDae-history-controls button.sessionDae-delete-btn:is(:hover,:focus-visible){color:var(--sessionDae-error);background:color-mix(in srgb,var(--sessionDae-error) 11%,var(--surface))}
+.sessionDae-workspace-nav .sessionDae-session-row .sessionDae-history-controls button.sessionDae-stop-btn{color:var(--sessionDae-error,#b63b2c);background:color-mix(in srgb,currentColor 8%,transparent);border-radius:8px}
+.sessionDae-workspace-nav .sessionDae-session-row .sessionDae-history-controls button.sessionDae-stop-btn:is(:hover,:focus-visible){color:var(--sessionDae-error,#b63b2c);background:color-mix(in srgb,currentColor 16%,transparent)}
+.sessionDae-desktop .sessionDae-bubble-root>div:first-child .sessionDae-composer:has(>.sessionDae-history-notice){padding:0!important}
+.sessionDae-desktop .sessionDae-composer:has(>.sessionDae-history-notice):before{content:none}
+.sessionDae-desktop .sessionDae-composer:has(>.sessionDae-history-notice)>.sessionDae-dock-status{margin-inline:0}
+.sessionDae-desktop .sessionDae-history-notice{border:1px solid var(--accent-line);background:color-mix(in srgb,var(--blue) 4%,var(--surface));border-radius:16px;margin-bottom:clamp(10px,2vh,20px)}
+.sessionDae-desktop .sessionDae-side-chat:not(.is-mobile) .sessionDae-bubble-root .sessionDae-side-composer:has(>.quick-row){padding:10px 11px 11px;margin:9px auto 30px!important}
+.sessionDae-desktop .sessionDae-side-composer>.quick-row{margin:0 2px 11px}
+.sessionDae-desktop .sessionDae-side-composer:has(>.quick-row) .side-input{padding:0!important;display:block!important;position:static!important}
+.sessionDae-desktop .sessionDae-side-composer:has(>.quick-row) .side-input textarea{display:block;min-height:53px!important;max-height:min(200px,28dvh)!important;font:15px/1.6 var(--workspace-font,system-ui)!important;padding:3px 4px 2px!important}
+.sessionDae-desktop .sessionDae-side-composer:has(>.quick-row) .side-actions{z-index:2;position:absolute;top:calc(100% + 7px);right:0}
+.sessionDae-desktop .sessionDae-side-composer .side-actions button{width:32px!important;height:32px!important}
+.sessionDae-desktop .sessionDae-side-composer .side-actions button[aria-label=发送]{color:var(--sessionDae-btn-ink)!important;background:var(--sessionDae-btn-bg)!important;opacity:1!important;box-shadow:none!important}
+.sessionDae-desktop .sessionDae-side-composer .side-actions button[aria-label=发送]:disabled{color:var(--muted)!important;background:var(--soft)!important}
+.sessionDae-desktop .sessionDae-side-composer:has(>.quick-row) .side-settings{border:0;min-height:32px;margin:7px 38px 0 0;padding:0}
+.sessionDae-desktop .sessionDae-side-composer:has(.side-actions button+button) .side-settings{margin-right:82px}
+.sessionDae-desktop .sessionDae-side-composer .side-settings>button{order:-2}
+.sessionDae-desktop .sessionDae-side-composer .side-settings>select[aria-label=btw上下文]{order:-1}
+.sessionDae-desktop .sessionDae-side-composer .side-model{margin-left:auto}
+.sessionDae-desktop .sessionDae-session-head .sessionDae-inspect-btn+.sessionDae-side-switch{margin-left:0}
+.sessionDae-desktop .sessionDae-session-head .sessionDae-inspect-btn+.sessionDae-side-switch:before{display:none}
+.sessionDae-desktop .sessionDae-session-head .sessionDae-side-switch[aria-expanded=true]{color:var(--blue)!important;background:var(--accent-bg)!important}
+.sessionDae-workspace-nav .sessionDae-sidebar-list .sessionDae-session-name{font-size:14px!important;line-height:21px!important}
+.sessionDae-workspace-nav .sessionDae-sidebar-list .sessionDae-session-card-top{height:27px!important;min-height:27px!important;line-height:21px!important}
+.sessionDae-workspace-nav .sessionDae-sidebar-list .sessionDae-list-section .sessionDae-section-header{font-size:13px!important}
+.sessionDae-workspace-nav .sessionDae-sidebar-list .sessionDae-list-section:is([data-section=Active],[data-section=History])>.sessionDae-section-header{font-size:15px!important;font-weight:600!important}
+.sessionDae-workspace-nav .sessionDae-sidebar-list .sessionDae-list-section:is([data-section=Active],[data-section=History])>.sessionDae-section-header>span:first-child svg{width:15px;height:15px}
+.sessionDae-workspace-nav .sessionDae-sidebar-list .sessionDae-list-section:is([data-section=Active],[data-section=History])>.sessionDae-section-header>span:last-child>span{min-width:20px!important;font-size:13px!important;line-height:20px!important}
+.sessionDae-workspace-nav .sessionDae-workspace-folder button:first-child{font-size:15px}
+.sessionDae-workspace-nav .sessionDae-sidebar-list .sessionDae-list-section{flex-shrink:0;min-width:0}
+.sessionDae-workspace-nav .sessionDae-list-section .sessionDae-section-body{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 22%,transparent) transparent;overflow-anchor:none;grid-auto-rows:max-content}
+.sessionDae-workspace-nav .sessionDae-section-body>*{flex-shrink:0}
+.sessionDae-workspace-nav .sessionDae-section-header:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.sessionDae-workspace-nav .sessionDae-workspace-folder{border-radius:10px!important;margin-block:2px!important}
+.sessionDae-workspace-nav .sessionDae-workspace-folder>button:first-child{letter-spacing:-.01em;border-radius:9px!important;gap:8px!important;height:34px!important;min-height:34px!important;padding:0 8px!important;font-size:15px!important;font-weight:650!important}
+.sessionDae-workspace-nav .sessionDae-workspace-folder>button:first-child:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)!important}
+.sessionDae-workspace-nav .sessionDae-workspace-folder>button+button{border-radius:8px!important;width:30px!important;height:30px!important}
+.sessionDae-workspace-nav .sessionDae-workspace-folder>button+button:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)!important;color:var(--ink)!important}
+.sessionDae-workspace-nav .sessionDae-workspace-branches{border-left:1px solid color-mix(in srgb,var(--ink) 8%,transparent);margin:1px 0 5px 16px!important;padding-left:4px!important}
+.sessionDae-workspace-nav .sessionDae-workspace-branches .sessionDae-list-section .sessionDae-section-header{letter-spacing:0!important;height:34px!important;color:color-mix(in srgb,var(--ink) 78%,var(--muted))!important;border-radius:9px!important;padding:0 8px!important;font-size:14.5px!important;font-weight:650!important}
+.sessionDae-workspace-nav .sessionDae-workspace-branches .sessionDae-list-section .sessionDae-section-header:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)!important}
+.sessionDae-workspace-nav .sessionDae-workspace-branches .sessionDae-section-header>span:first-child{gap:9px!important}
+.sessionDae-workspace-nav .sessionDae-workspace-branches .sessionDae-section-header>span:first-child svg{width:16px!important;height:16px!important}
+.sessionDae-workspace-nav .sessionDae-workspace-branches .sessionDae-section-header>span:last-child>span{background:color-mix(in srgb,var(--ink) 9%,transparent)!important;min-width:23px!important;height:22px!important;color:color-mix(in srgb,var(--ink) 68%,var(--muted))!important;border-radius:7px!important;padding:0 7px!important;font-size:13px!important;font-weight:650!important;line-height:22px!important}
+.sessionDae-workspace-nav .sessionDae-workspace-branches .sessionDae-list-section[data-section=Active] .sessionDae-section-header>span:first-child svg,.sessionDae-workspace-nav .sessionDae-workspace-branches .sessionDae-list-section[data-section=Active] .sessionDae-section-header>span:last-child>span{color:var(--green)!important}
+.sessionDae-workspace-nav .sessionDae-workspace-branches .sessionDae-list-section[data-section=Active] .sessionDae-section-header>span:last-child>span{background:color-mix(in srgb,var(--green) 14%,transparent)!important}
+.sessionDae-workspace-nav .sessionDae-workspace-branches .sessionDae-section-header .sessionDae-fold-chevron{width:15px!important;height:15px!important}
+.sessionDae-pane-divider:hover{background:var(--sessionDae-primary)!important}
+
+/* 项目行的「在 xx 中新建会话」按钮：显示完整文字（原先被 `button+button` 的 30px!important 固定宽度截成只剩 + 号）。
+   桌面端悬停 / 聚焦项目行时，复制路径 / 置顶两个次要按钮才出现，新建按钮同时收成 30px 的「+」，
+   整行仍放得下项目名；悬停 / 聚焦到新建按钮本身时恢复完整文字。触屏（无 hover）保持三者常显。 */
+.sessionDae-workspace-nav .sessionDae-workspace-folder>button.sessionDae-project-create{width:auto!important;padding:0 9px 0 6px;gap:4px}
+.sessionDae-workspace-nav .sessionDae-workspace-folder>button.sessionDae-project-create>span{flex:none;overflow:visible}
+@media (hover:hover) and (pointer:fine){
+  .sessionDae-workspace-nav .sessionDae-workspace-folder>button.sessionDae-path-copy,.sessionDae-workspace-nav .sessionDae-workspace-folder>button.sessionDae-project-pin{display:none}
+  .sessionDae-workspace-nav .sessionDae-workspace-folder:is(:hover,:focus-within):not(:has(>button.sessionDae-project-create:is(:hover,:focus)))>button.sessionDae-path-copy,.sessionDae-workspace-nav .sessionDae-workspace-folder:is(:hover,:focus-within):not(:has(>button.sessionDae-project-create:is(:hover,:focus)))>button.sessionDae-project-pin{display:inline-flex}
+  .sessionDae-workspace-nav .sessionDae-workspace-folder:is(:hover,:focus-within):not(:has(>button.sessionDae-project-create:is(:hover,:focus)))>button.sessionDae-project-create{width:30px!important;padding:0;gap:0}
+  .sessionDae-workspace-nav .sessionDae-workspace-folder:is(:hover,:focus-within):not(:has(>button.sessionDae-project-create:is(:hover,:focus)))>button.sessionDae-project-create>span{display:none}
+}

@@ -1,0 +1,14 @@
+{
+  "name": "sessiondae-cli",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "sessionDae 本地 CLI：交互式终端 Agent + 服务端会话协议（OSC 9997/9998/9999）",
+  "bin": {
+    "sessiondae": "index.mjs",
+    "sessionDae": "index.mjs"
+  },
+  "scripts": {
+    "test": "node --test __tests__/*.test.mjs"
+  }
+}

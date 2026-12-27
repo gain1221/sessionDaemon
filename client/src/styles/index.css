@@ -1,0 +1,18 @@
+/* sessionDae/client/src/styles/index.css
+ * 样式总入口（由 main.ts 引入）。顺序：令牌 → 基础 → 布局 → 各功能域 → 响应式 → 动画。
+ * 按功能域拆分为多个样式文件，跨文件顺序按上方导入顺序固定。 */
+
+@import "./tokens.css";
+@import "./base.css";
+@import "./layout.css";
+@import "./sidebar.css";
+@import "./transcript.css";
+@import "./workspace.css";
+@import "./composer.css";
+@import "./dialog.css";
+@import "./assistant.css";
+@import "./nodes.css";
+@import "./updates.css";
+@import "./misc.css";
+@import "./responsive.css";
+@import "./animations.css";

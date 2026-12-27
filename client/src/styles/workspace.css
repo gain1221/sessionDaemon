@@ -1,0 +1,213 @@
+/* sessionDae/client/src/styles/workspace.css
+ * 工作区与文件：导航树、文件列表、预览面板、输出与路径。
+ */
+.sessionDae-workspace-picker button,.sessionDae-workspace-folder button,.sessionDae-tool,.sessionDae-permission{color:var(--muted);cursor:pointer;white-space:nowrap;background:0 0;border:0;border-radius:8px;flex:none;justify-content:center;align-items:center;gap:6px;padding:6px;font:500 12px/1.5 -apple-system,BlinkMacSystemFont,PingFang SC,sans-serif;display:inline-flex}
+.sessionDae-workspace-folder button:hover,.sessionDae-tool:hover:not(:disabled),.sessionDae-tool[aria-expanded=true],.sessionDae-permission:hover,.sessionDae-workspace-head [role=menuitemradio]:hover{color:var(--ink);background:var(--hover)!important}
+.sessionDae-workspace-tree+.sessionDae-workspace-tree{border-top:1px solid var(--sessionDae-hairline);margin-top:7px;padding-top:7px}
+.sessionDae-workspace-folder{align-items:center;gap:4px;height:38px;display:flex}
+.sessionDae-workspace-folder button:first-child{color:var(--sessionDae-ink);flex:1;justify-content:start;min-width:0;font-size:14px;font-weight:600}
+.sessionDae-workspace-folder span{text-overflow:ellipsis;overflow:hidden}
+.sessionDae-workspace-folder button+button{background:rgba(var(--sessionDae-primary-rgb),.08);color:var(--sessionDae-primary);gap:4px;padding:5px 7px;font-size:11.5px}
+.sessionDae-workspace-branches{border-left:1px solid var(--sessionDae-hairline);margin-left:14px;padding-left:7px}
+.sessionDae-workspace-branches .sessionDae-section-header{text-transform:none!important;font-size:12px!important}
+.sessionDae-workspace-empty{color:var(--sessionDae-ink-muted-48);padding:4px 5px 10px 29px;font-size:12px}
+.sessionDae-workspace-primary{box-shadow:none!important;background:0 0!important;border:0!important;gap:7px!important;padding:0!important}
+.sessionDae-workspace-primary>button{border-radius:10px;height:38px!important}
+.sessionDae-workspace-primary>.sessionDae-btn--primary{box-shadow:0 3px 9px rgba(var(--sessionDae-primary-rgb),.16)}
+.sessionDae-workspace-footer button[title=切换节点]{height:39px!important;min-height:39px!important}
+.sessionDae-workspace-footer button[title=切换节点]>span:nth-child(2){text-overflow:ellipsis;white-space:nowrap;min-width:0;overflow:hidden}
+.sessionDae-workspace-head>span{flex:none}
+.sessionDae-workspace-head button[aria-label=重启],.sessionDae-workspace-head button[aria-label=切换主题]{width:28px;height:28px;padding:0}
+.sessionDae-workspace-head [role=menu]{z-index:65;width:176px!important}
+.sessionDae-workspace-footer{width:calc(100% - 8px);border-top:1px solid var(--line)!important;gap:8px!important;margin:auto auto 0!important;padding:10px 2px 0!important}
+.sessionDae-workspace-footer button[title=切换节点]{height:41px!important;color:var(--ink)!important;border-radius:999px!important}
+.sessionDae-workspace-primary{gap:5px!important}
+.sessionDae-workspace-primary>button{border-radius:11px!important;height:39px!important;font-size:14px!important;font-weight:700!important}
+.sessionDae-workspace-primary>.sessionDae-btn--primary{color:var(--sessionDae-btn-ink)!important;background:var(--sessionDae-btn-bg)!important}
+.sessionDae-workspace-primary>.sessionDae-btn--secondary{border:1px solid var(--line)!important;background:color-mix(in srgb,var(--bg) 88%,transparent)!important}
+.sessionDae-workspace-primary>div button{color:var(--muted)!important;font-size:11px!important}
+.sessionDae-workspace-tree+.sessionDae-workspace-tree{margin-top:8px;padding-top:8px}
+.sessionDae-workspace-branches{border:0;margin-left:17px;padding:0}
+.sessionDae-workspace-branches .sessionDae-list-section{position:relative;padding-left:14px!important}
+.sessionDae-workspace-branches .sessionDae-list-section:before,.sessionDae-workspace-branches .sessionDae-list-section:not(:last-child):after{content:"";border-left:1px solid color-mix(in srgb,var(--ink) 13%,transparent);position:absolute;top:0;left:0}
+.sessionDae-workspace-branches .sessionDae-list-section:before{border-bottom:1px solid color-mix(in srgb,var(--ink) 13%,transparent);border-bottom-left-radius:7px;width:10px;height:16px}
+.sessionDae-workspace-branches .sessionDae-list-section:not(:last-child):after{top:9px;bottom:-3px}
+.sessionDae-workspace-branches .sessionDae-section-header{text-transform:none!important;height:32px!important;color:var(--ink)!important;font-size:12.5px!important}
+.sessionDae-pane-title{gap:11px;color:var(--muted)!important;flex:0 auto!important;padding:0!important}
+.sessionDae-pane-title>span:first-child{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:var(--ink)!important;font-size:14px!important;font-weight:600!important}
+.sessionDae-pane-title>span:nth-child(2){font:12px/1.6 var(--sessionDae-ui-font)!important;color:var(--muted)!important}
+.sessionDae-workspace-controls{align-items:center;gap:1px;min-width:0;min-height:32px;margin:0 38px 11px 0;display:flex}
+.sessionDae-workspace-controls>div:has(.sessionDae-feature-row){min-width:0;flex:1!important;height:auto!important;padding:0!important;overflow:visible!important}
+.sessionDae-workspace-head [role=menu]{max-height:calc(100dvh - 62px);overflow:auto;left:auto!important;right:-36px!important}
+.sessionDae-workspace-folder button:first-child svg:first-child{color:var(--blue)}
+.sessionDae-workspace-branches{margin-left:13px}
+.sessionDae-workspace-branches .sessionDae-list-section{padding-left:12px!important}
+.sessionDae-workspace-branches .sessionDae-section-header{letter-spacing:0!important;padding-inline:6px!important}
+.sessionDae-workspace-branches .sessionDae-session-row:not(.sessionDae-session-active),.sessionDae-workspace-branches .sessionDae-session-active>div{padding-inline:8px!important}
+.sessionDae-workspace-footer button[title=切换节点]{background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:10px!important;height:39px!important;padding:8px 11px!important}
+.sessionDae-workspace-primary{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px!important;display:grid!important}
+.sessionDae-workspace-primary>button{width:100%;box-shadow:none!important;border-radius:10px!important;gap:5px!important;padding:9px 3px!important;font-size:13px!important;font-weight:600!important}
+.sessionDae-workspace-primary>button svg{width:16px;height:16px}
+.sessionDae-workspace-primary>.sessionDae-btn--primary{color:var(--sessionDae-btn-ink)!important}
+.sessionDae-workspace-primary>.sessionDae-btn--secondary{background:var(--surface)!important;color:var(--blue)!important;border:1px solid var(--accent-line)!important}
+.sessionDae-workspace-primary>div{grid-column:1/-1;gap:6px;width:100%;display:flex!important}
+.sessionDae-workspace-primary>div button{flex:1;gap:5px!important;font-size:12px!important;font-weight:400!important}
+.sessionDae-workspace-primary>.sessionDae-btn--primary:hover{background:var(--sessionDae-btn-bg-hover)!important}
+.sessionDae-workspace-primary>.sessionDae-btn--secondary:hover{background:var(--accent-bg)!important}
+.sessionDae-workspace-brand{letter-spacing:-.15px;align-items:center;gap:7px;display:inline-flex}
+.sessionDae-workspace-brand svg{background:var(--blue);color:var(--surface);border-radius:7px;padding:3px}
+.sessionDae-workspace-brand+span{font-family:ui-monospace,Menlo,monospace!important;font-weight:600!important}
+.sessionDae-pane-title>span:nth-child(2){background:var(--soft);border-radius:6px;padding:1px 7px}
+.sessionDae-workspace-controls{gap:3px;margin:7px 36px 12px 0}
+.sessionDae-workspace-picker{flex:0 164px;min-width:0;margin-right:auto;container-type:inline-size}
+.sessionDae-workspace-picker>div{background:color-mix(in srgb,var(--ink) 6%,var(--rail));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 3%,transparent);border-radius:10px;grid-template-columns:repeat(2,minmax(0,1fr));padding:3px;display:grid;position:relative}
+.sessionDae-workspace-picker>div button{min-width:0;height:26px;color:var(--muted);background:0 0;border-radius:7px;gap:5px;padding:0 4px;font-size:12.5px;font-weight:500;line-height:1.2;position:relative}
+.sessionDae-workspace-picker>div button i{display:inline-flex}
+.sessionDae-workspace-picker>div button svg{stroke-width:1.8px;width:14px;height:14px}
+.sessionDae-workspace-picker>div button:hover{color:var(--ink)}
+.sessionDae-workspace-picker>div button[aria-pressed=true]{color:var(--blue);font-weight:600}
+.sessionDae-workspace-picker>div button:focus-visible{outline:2px solid var(--blue);outline-offset:0;z-index:1}
+.sessionDae-workspace-picker>div:before{content:"";background:var(--surface);pointer-events:none;border-radius:7px;position:absolute;inset:3px 50% 3px 3px;box-shadow:0 1px 3px #00000014,0 0 0 1px #00000005}
+.sessionDae-workspace-picker>div:has(button:last-child[aria-pressed=true]):before{transform:translate(100%)}
+:root[data-theme=cryo] .sessionDae-workspace-picker>div:before{background:var(--accent-bg);box-shadow:inset 0 0 0 1px var(--accent-line)}
+.sessionDae-workspace-head>span{gap:3px!important}
+.sessionDae-workspace-head>span>button:last-child{margin-left:3px;width:28px!important;height:28px!important}
+.sessionDae-workspace-head button[aria-label=重启],.sessionDae-workspace-head button[aria-label=切换主题]{color:var(--muted)!important;border-radius:8px!important}
+.sessionDae-workspace-head button[aria-label=重启]:hover,.sessionDae-workspace-head button[aria-label=切换主题]:hover{color:var(--ink)!important;background:color-mix(in srgb,var(--ink) 6%,transparent)!important}
+.sessionDae-workspace-branches .sessionDae-list-section .sessionDae-section-header{color:var(--ink)!important;justify-content:start!important}
+.sessionDae-workspace-branches .sessionDae-section-header>span:last-child{flex:1}
+.sessionDae-workspace-branches .sessionDae-section-header>span:last-child>svg{margin-left:auto}
+:is(.sessionDae-workspace-brand+span,div:has(>.sessionDae-link-status) [data-testid=instance-identity-chip]){font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--ink) 6%,transparent)!important;color:var(--muted)!important;padding:1px 8px!important;font-size:10.5px!important;line-height:16px!important}
+.sessionDae-workspace-folder button:first-child{height:36px;color:var(--ink);gap:8px;padding:0 4px 0 8px;line-height:1.6}
+.sessionDae-workspace-folder button+button{min-height:27px;font:500 12px/1.6 var(--workspace-font);color:var(--blue);background:color-mix(in srgb,var(--blue) 7%,transparent);border-radius:7px;gap:5px;padding:3px 8px}
+.sessionDae-workspace-folder button+button svg{width:14px;height:14px}
+.sessionDae-workspace-folder button+button:hover{background:color-mix(in srgb,var(--blue) 14%,transparent)!important}
+.sessionDae-workspace-branches .sessionDae-list-section+.sessionDae-list-section{margin-top:0!important}
+.sessionDae-workspace-branches .sessionDae-list-section:not(:last-child):after{bottom:0}
+.sessionDae-workspace-footer>div:has(>button[title=切换节点]){margin-bottom:0!important}
+.sessionDae-workspace-footer .sessionDae-workspace-primary>div button{border:0!important}
+.sessionDae-workspace-footer button[title=切换节点]{font:14px/1.6 var(--workspace-font)!important;gap:8px!important;height:auto!important;min-height:0!important}
+.sessionDae-workspace-footer button[title=切换节点]>span:first-child{box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 10%,transparent)}
+.sessionDae-workspace-footer button[title=切换节点]>span:nth-child(2),.sessionDae-workspace-footer button[title=切换节点]>span:nth-child(2)>span{font:500 12px/1.6 var(--workspace-font)!important;color:var(--ink)!important;gap:0!important}
+.sessionDae-workspace-footer button[title=切换节点]:hover{background:var(--hover)!important}
+.sessionDae-workspace-footer .sessionDae-workspace-primary{gap:6px 7px!important}
+.sessionDae-workspace-primary>button{font:600 13px/1.6 var(--workspace-font)!important;letter-spacing:normal!important;height:auto!important;min-height:0!important}
+.sessionDae-workspace-primary>.sessionDae-btn--primary{background:var(--sessionDae-btn-bg)!important;border:0!important}
+.sessionDae-workspace-primary>div{gap:6px!important}
+.sessionDae-workspace-primary>div button{height:auto!important;min-height:0!important;font:12px/1.6 var(--workspace-font)!important;padding:5px 2px!important}
+.sessionDae-workspace-primary>div button:hover{background:var(--hover)!important;color:var(--blue)!important}
+.sessionDae-file-strip,.sessionDae-desktop .sessionDae-question-box>.sessionDae-file-strip{scrollbar-width:thin;justify-content:flex-start;min-width:0;max-width:100%;margin:0 0 7px;padding:0;display:flex;overflow-x:auto;gap:6px!important}
+.sessionDae-file-card{border:1px solid var(--line);background:var(--bg);border-radius:11px;flex:none;align-items:center;min-width:0;max-width:min(100%,260px);display:inline-flex;overflow:hidden}
+.sessionDae-file-card .sessionDae-file-open,.sessionDae-file-card .sessionDae-file-remove,button.sessionDae-sent-file{box-sizing:border-box;cursor:pointer;width:auto;min-width:0;max-width:100%;height:auto;font:12px/1.6 var(--sessionDae-ui-font);color:var(--ink);vertical-align:middle;background:0 0;border:0;border-radius:9px;align-items:center;gap:6px;padding:5px 7px;display:inline-flex}
+.sessionDae-file-open>span,.sessionDae-sent-file>span>span:first-child{white-space:nowrap;text-overflow:ellipsis;min-width:0;overflow:hidden}
+.sessionDae-file-open img{object-fit:cover;border-radius:6px;width:30px;height:30px}
+.sessionDae-file-open small{color:var(--muted);white-space:nowrap;font-size:10px}
+.sessionDae-file-card :is(svg,img,small){flex:none}
+.sessionDae-file-open svg,.sessionDae-list-preview{color:var(--blue)}
+.sessionDae-file-card .sessionDae-file-remove{color:var(--muted);flex:none;padding:6px}
+.sessionDae-file-card button:hover,.sessionDae-sent-file:hover{background:var(--hover)}
+.sessionDae-file-card .sessionDae-file-remove:hover{color:var(--sessionDae-error)}
+.sessionDae-file-viewer{box-sizing:border-box;background:var(--surface);width:100vw;max-width:none;height:100dvh;max-height:none;color:var(--ink);font:14px/1.6 var(--sessionDae-ui-font);border:0;margin:0;padding:14px clamp(12px,3vw,45px);overflow:hidden}
+.sessionDae-file-viewer[open]{flex-direction:column;gap:10px;display:flex}
+.sessionDae-file-viewer header,.sessionDae-preview-code>div{flex:none;align-items:center;gap:9px;display:flex}
+.sessionDae-file-viewer strong,.sessionDae-preview-code b{white-space:nowrap;text-overflow:ellipsis;min-width:0;font-weight:600;overflow:hidden}
+.sessionDae-file-viewer header small{color:var(--muted);white-space:nowrap}
+.sessionDae-file-viewer button{gap:9px;margin-left:auto}
+.sessionDae-file-viewer header button{font:inherit;color:inherit;padding:6px 8px}
+.sessionDae-preview-body{flex:1;justify-content:center;align-items:center;min-width:0;min-height:0;display:flex}
+.sessionDae-preview-body>img{object-fit:contain;border-radius:10px;max-width:100%;max-height:100%}
+.sessionDae-preview-info{overflow-wrap:anywhere;color:var(--muted);justify-items:center;gap:12px;display:grid}
+.sessionDae-preview-info svg{color:var(--blue)}
+.sessionDae-preview-info b{color:var(--ink)}
+.sessionDae-preview-code{border:1px solid var(--line);min-width:0;font:13px/1.5 var(--sessionDae-ui-font);background:var(--surface);border-radius:12px;flex-direction:column;flex:1;align-self:stretch;margin:0;display:flex;overflow:hidden}
+.sessionDae-preview-code>div{background:var(--soft);gap:5px;padding:8px 12px}
+.sessionDae-preview-code>div button{font:11px/1.5 var(--sessionDae-ui-font);padding:4px 6px}
+.sessionDae-preview-code>div button span:empty{display:none}
+.sessionDae-preview-code pre,.sessionDae-desktop :is(.MsgCopyHost_,.sessionDae-question-thread) .sessionDae-code-title+div{tab-size:2;overflow-wrap:normal;overflow:auto;font:12.5px/1.75 var(--sessionDae-code-font)!important;white-space:pre!important;word-break:normal!important;margin:0!important;padding:12px 16px 12px 0!important}
+.sessionDae-preview-code pre{color:var(--ink);flex:1;font-size:14px!important}
+.sessionDae-source{counter-reset:line}
+.sessionDae-source-line:before{counter-increment:line;content:counter(line);text-align:right;width:3.2em;color:var(--muted);opacity:.75;-webkit-user-select:none;user-select:none;margin-right:14px;display:inline-block}
+.sessionDae-files-panel{box-sizing:border-box;outline:none;margin:0;padding:6px;position:fixed;inset:auto;border:1px solid var(--line)!important;background:var(--surface)!important;max-width:calc(100vw - 20px)!important;font:13px/1.45 var(--workspace-font)!important;border-radius:15px!important;box-shadow:0 10px 34px #2718071c,0 2px 6px #2718070a!important}
+.sessionDae-files-panel button,.sessionDae-files-panel a{font:inherit;color:var(--muted);cursor:pointer;white-space:nowrap;background:0 0;border:0;border-radius:8px;justify-content:center;align-items:center;gap:6px;padding:6px;text-decoration:none;display:inline-flex}
+.sessionDae-files-panel button:not(:disabled):hover,.sessionDae-files-panel a:hover,.sessionDae-attachment-toggle[aria-expanded=true]{background:var(--accent-bg)!important;color:var(--blue)!important}
+.sessionDae-files-panel .sessionDae-files-actions{gap:4px;cursor:default!important;background:0 0!important;border:none!important;padding:0!important}
+.sessionDae-files-actions button{height:35px;color:var(--ink);flex:1;font-size:13px;font-weight:550}
+.sessionDae-files-actions svg{color:var(--blue)}
+.sessionDae-files-panel>div:first-child:not(.sessionDae-files-actions){font-size:12px;color:var(--muted)!important;background:0 0!important;border:0!important;padding:9px 10px 4px!important}
+.sessionDae-files-panel>div:nth-child(2){overscroll-behavior:contain;max-height:220px;padding:0!important}
+.sessionDae-files-item{box-sizing:border-box;height:44px;background:0 0!important;border:none!important;gap:2px!important;min-height:0!important;margin:0!important;padding:0 4px!important}
+.sessionDae-files-item>button:first-child{text-align:left;height:40px;gap:8px!important}
+.sessionDae-files-item>button:first-child>:first-child{width:30px!important;height:28px!important;font-size:10px!important}
+.sessionDae-files-item>button:first-child>:nth-child(2){font-size:13px;color:var(--ink)!important}
+.sessionDae-files-item>button:first-child>:nth-child(3){font:12px var(--workspace-font)!important;color:var(--muted)!important}
+.sessionDae-files-item button[aria-label^=删除]:hover{color:var(--sessionDae-error)!important}
+.sessionDae-files-panel .sessionDae-files-actions:not(:first-child){margin-top:4px;border-top:1px solid var(--line)!important;padding-top:4px!important}
+.sessionDae-files-item>:not(:first-child){box-sizing:border-box;flex:none;width:30px;height:30px}
+.sessionDae-file-count{box-sizing:border-box;background:color-mix(in srgb,var(--blue) 13%,var(--surface));min-width:17px;height:17px;color:var(--blue);font:600 11px/1 var(--workspace-font);font-variant-numeric:tabular-nums;border-radius:99px;place-items:center;padding-inline:4px;display:inline-grid}
+.sessionDae-files-panel>div:first-child:not(.sessionDae-files-actions){font-weight:550;padding:6px 9px 7px!important}
+.sessionDae-files-item[data-selected=true]{background:var(--accent-bg)!important}
+.sessionDae-files-item:hover{background:color-mix(in srgb,var(--blue) 8%,var(--surface))!important}
+.sessionDae-files-item[data-selected=true]:hover{background:color-mix(in srgb,var(--blue) 15%,var(--surface))!important}
+.sessionDae-files-item>:not(:first-child){color:var(--muted);padding:6px}
+.sessionDae-files-item>:not(:first-child) svg{width:16px;height:16px}
+.sessionDae-files-item .sessionDae-file-kind,.sessionDae-file-open .sessionDae-file-kind{--kind:var(--blue);box-sizing:border-box;min-width:30px;height:23px;font:650 10px/1 var(--workspace-font);letter-spacing:.1px;border-radius:6px;flex:none;place-items:center;padding:0 4px;display:inline-grid;background:color-mix(in srgb,var(--kind) 10%,var(--surface))!important;width:auto!important;color:var(--kind)!important;border:none!important}
+.sessionDae-file-kind:is([data-type=PDF],[data-type=PPTX]){--kind:#c64647!important}
+.sessionDae-file-kind:is([data-type=DOC],[data-type=DOCX],[data-type=MD],[data-type=TXT],[data-type=TS]){--kind:#4076bc!important}
+.sessionDae-file-kind:is([data-type=XLSX],[data-type=XLS],[data-type=CSV],[data-type=JSON]){--kind:#288165!important}
+.sessionDae-file-kind:is([data-type=ZIP],[data-type=RAR],[data-type=PY]){--kind:#8862bd!important}
+.sessionDae-files-item>button:first-child>.sessionDae-file-kind:first-child{min-width:32px;width:auto!important;height:26px!important}
+.sessionDae-file-strip .sessionDae-file-card{background:var(--surface);border-radius:10px}
+.sessionDae-file-card .sessionDae-file-open{gap:7px;padding:5px 3px 5px 6px}
+.sessionDae-file-open img{width:25px;height:25px}
+.sessionDae-file-strip .sessionDae-file-fold{cursor:pointer;border:1px solid var(--line);height:31px;color:var(--muted);background:var(--bg);font:550 12px var(--workspace-font);border-radius:9px;flex:none;padding:0 10px}
+.sessionDae-file-strip .sessionDae-file-fold:hover{color:var(--blue);background:var(--accent-bg)}
+.sessionDae-workspace-branches .sessionDae-list-section:before,.sessionDae-workspace-branches .sessionDae-list-section:after{display:none}
+.sessionDae-workspace-tree .sessionDae-session-card-top>span:first-child{padding-left:9px}
+.sessionDae-workspace-folder>button:first-child svg,.sessionDae-workspace-folder>button:first-child small{flex:none}
+.sessionDae-workspace-folder>button:first-child span{white-space:nowrap;min-width:0}
+.sessionDae-workspace-folder>button:first-child small{color:var(--muted);font-size:11px;font-weight:500}
+.sessionDae-file-card[draggable=true]{cursor:grab}
+.sessionDae-file-card[draggable=true] img{-webkit-user-drag:none}
+.sessionDae-output-list{gap:7px;max-width:480px;margin:10px 0 16px;display:grid}
+.sessionDae-output-row,.sessionDae-file-preview .file-heading,.sessionDae-file-preview .file-location,.sessionDae-file-preview .file-pagination{align-items:center;gap:6px;min-width:0;display:flex}
+.sessionDae-output-row{background:var(--bubble-tool-card-bg);border:1px solid var(--bubble-tool-card-border);border-radius:12px;padding:5px 10px 5px 5px;font-size:14px}
+.sessionDae-output-row button,.sessionDae-file-preview button:not(.sessionDae-pdf button){color:inherit;cursor:pointer;font:inherit;touch-action:manipulation;background:0 0;border:0;border-radius:8px;justify-content:center;align-items:center;gap:5px;min-height:34px;padding:6px;display:inline-flex}
+.sessionDae-output-row button:hover,.sessionDae-file-preview button:enabled:hover{color:var(--bubble-user-accent);background:rgba(var(--bubble-user-accent-rgb), .08)}
+.sessionDae-output-row .output-open{text-align:left;flex:1;justify-content:flex-start;gap:10px;min-width:0}
+.sessionDae-output-row .output-type{width:38px;height:42px;color:var(--bubble-user-accent);background:rgba(var(--bubble-user-accent-rgb), .09);border-radius:7px;flex:none;place-items:center;font-size:11px;font-weight:650;display:grid}
+.sessionDae-output-row .output-label{gap:2px;min-width:0;line-height:1.45;display:grid}
+.sessionDae-output-row strong,.sessionDae-file-preview .file-heading strong,.sessionDae-file-preview .file-location span{white-space:nowrap;text-overflow:ellipsis;flex:1;min-width:0;overflow:hidden}
+.sessionDae-output-row strong{font-weight:550}
+.sessionDae-output-row small{color:var(--bubble-system);overflow-wrap:anywhere}
+.sessionDae-file-preview{z-index:1150;box-sizing:border-box;width:clamp(380px,39vw,720px);max-width:100%;min-height:0;padding:env(safe-area-inset-top) 0 0;box-shadow:-6px 0 24px rgba(var(--bubble-black-rgb), .06);border-left:1px solid var(--bubble-tool-card-border);flex-direction:column;font-size:14px;line-height:1.5;display:flex;position:fixed;inset:0 0 0 auto}
+.sessionDae-file-preview .file-heading{padding:9px 12px 6px;font-size:13px}
+.sessionDae-file-preview .file-heading strong{text-align:center;font-size:14px}
+.sessionDae-file-preview .file-location,.sessionDae-file-preview .file-pagination{color:var(--bubble-system);border-bottom:1px solid var(--bubble-tool-card-border);padding:0 14px 6px;font-size:12px}
+.sessionDae-file-preview .file-pagination{justify-content:center;padding-top:5px}
+.sessionDae-file-preview button:disabled{opacity:.4;cursor:default}
+.sessionDae-file-preview .file-notice{overflow-wrap:anywhere;padding:6px 15px;font-size:12px}
+.sessionDae-file-preview .file-feedback{color:var(--bubble-system);text-align:center;margin:auto;padding:20px}
+.sessionDae-file-preview .file-feedback button{color:var(--bubble-user-accent)}
+.sessionDae-file-preview .file-text{overscroll-behavior:contain;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4;min-height:0;padding:20px 22px max(22px, env(safe-area-inset-bottom));flex:1;margin:0;font-size:14px;line-height:1.85;overflow:auto}
+.sessionDae-output-list{width:100%;max-width:560px;container-type:inline-size}
+.sessionDae-output-row button:not(.output-open){white-space:nowrap;flex:none;font-size:13px}
+.sessionDae-output-row .output-type{width:auto;min-width:42px;padding-inline:4px;font-size:11px}
+.sessionDae-output-row .output-save button[role=status]{white-space:normal;max-width:180px;font-size:12px}
+.sessionDae-file-preview .file-heading{flex-wrap:wrap}
+.sessionDae-file-preview .sessionDae-preview-code{min-height:0;margin:10px}
+.sessionDae-preview-media{flex:1;place-items:center;min-height:0;padding:12px;display:grid;overflow:auto}
+.sessionDae-preview-media :is(img,audio,video){object-fit:contain;max-width:100%;max-height:78vh}
+.sessionDae-office-content{overscroll-behavior:contain;overflow-wrap:anywhere;padding:18px;line-height:1.7;overflow:auto}
+.sessionDae-office-content small{opacity:.72}
+.sessionDae-office-content p{white-space:pre-wrap}
+.sessionDae-office-content table{border-collapse:collapse;font-size:14px}
+.sessionDae-office-content td{border:1px solid var(--bubble-tool-card-border);min-width:64px;padding:5px 10px}
+/* One Dark Pro：次要按钮/项目内新建按钮改中性深灰 + 浅灰字，避免整页按钮泛浅蓝 */
+:root[data-theme=one-dark] .sessionDae-workspace-primary>.sessionDae-btn--secondary{color:var(--ink)!important;border-color:var(--line)!important}
+:root[data-theme=one-dark] .sessionDae-workspace-primary>.sessionDae-btn--secondary:hover{background:var(--hover)!important}
+:root[data-theme=one-dark] .sessionDae-workspace-folder>button.sessionDae-project-create{color:var(--ink);background:var(--soft)}
+:root[data-theme=one-dark] .sessionDae-workspace-folder>button.sessionDae-project-create:is(:hover,:focus-visible){background:var(--hover)!important;border-color:var(--line)!important;color:var(--ink)!important}
+:root[data-theme=one-dark] .sessionDae-workspace-folder>button.sessionDae-project-create:active{background:var(--accent-bg)!important}
+/* One Dark Pro：侧栏文件夹图标用中性灰黑（对比 #21252b 侧栏约 4.8:1，不融入深色背景、也不再泛蓝） */
+:root[data-theme=one-dark] .sessionDae-workspace-folder button:first-child svg:first-child{color:#8a919c}
+:root[data-theme=one-dark] .sessionDae-workspace-folder button:first-child:hover svg:first-child{color:#a8afba}

@@ -1,0 +1,13 @@
+/* sessionDae/client/src/styles/nodes.css
+ * 跨节点访问：节点列表与节点面板。
+ */
+.sessionDae-node-panel{overscroll-behavior:contain;animation:.16s ease-out sessionDae-node-panel-in}
+.sessionDae-node-row{border:1px solid #0000;border-radius:8px;align-items:center;min-height:44px;display:flex}
+.sessionDae-node-row:hover{background:rgba(var(--sessionDae-scrim-rgb), .045)}
+.sessionDae-node-row[data-current=true]{background:var(--sessionDae-tint);border-color:var(--sessionDae-tint-border)}
+.sessionDae-node-row__main{min-width:0;min-height:44px;color:var(--sessionDae-ink);font:inherit;text-align:left;cursor:pointer;background:0 0;border:0;border-radius:8px;flex:1;align-items:center;gap:8px;padding:0 8px;display:flex}
+.sessionDae-node-row__main:focus-visible,.sessionDae-node-edit:focus-visible{box-shadow:0 0 0 3px rgba(var(--sessionDae-primary-rgb), .3);outline:none}
+.sessionDae-node-row__main:active{transform:scale(.997)}
+.sessionDae-node-edit{width:28px;height:28px;color:var(--sessionDae-ink-muted-48);cursor:pointer;background:0 0;border:0;border-radius:6px;place-items:center;margin-right:6px;display:none}
+.sessionDae-node-row[data-current=true]:hover .sessionDae-node-edit,.sessionDae-node-row[data-current=true]:focus-within .sessionDae-node-edit{display:grid}
+.sessionDae-node-edit:hover{background:rgba(var(--sessionDae-scrim-rgb), .07);color:var(--sessionDae-ink)}

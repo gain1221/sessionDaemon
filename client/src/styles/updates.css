@@ -1,0 +1,4 @@
+/* sessionDae/client/src/styles/updates.css
+ * 自动更新：通知计数与更新横幅（sessionDae-auq-*）。
+ */
+.sessionDae-auq-wait-dot{border-radius:50%;flex-shrink:0;width:6px;height:6px;animation:2.4s ease-in-out infinite sessionDae-led-pulse;display:inline-block}

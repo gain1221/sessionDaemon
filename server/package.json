@@ -1,0 +1,19 @@
+{
+  "name": "sessionDae-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test __tests__/*.test.mjs",
+    "standby": "node standby-cli.mjs"
+  },
+  "dependencies": {
+    "adm-zip": "^0.5.17",
+    "async-mutex": "^0.5.0",
+    "chokidar": "^5.0.0",
+    "@homebridge/node-pty-prebuilt-multiarch": "^0.13.1",
+    "proper-lockfile": "^4.1.2",
+    "ws": "^8.20.0",
+    "socket.io-client": "^4.7.5",
+    "tweetnacl": "^1.0.3"
+  }
+}

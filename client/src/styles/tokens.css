@@ -1,0 +1,20 @@
+/* sessionDae/client/src/styles/tokens.css
+ * 设计令牌与五套主题（blue / teal / warm / cryo / one-dark）。
+ */
+body{--accent-bg:color-mix(in srgb,var(--blue) 8%,var(--surface));--accent-line:color-mix(in srgb,var(--blue) 23%,var(--line))}
+:root[data-theme=blue] body{--bg:#f6f8fa;--rail:#eef1f5;--soft:#e7ebf0;--line:#d8dee4;--ink:#1f2328;--muted:#59636e;--hover:#e7f0fb;--blue:#0969da;--surface:#fff;--green:#1a7f37}
+:root[data-theme=teal] body{--bg:#f3f6f6;--rail:#e9efee;--soft:#e8eeec;--line:#d9e2df;--ink:#17201f;--muted:#4f625e;--hover:#e3f2ef;--blue:#0f766e;--surface:#fff;--green:#1a7f37}
+:root[data-theme=warm] body{--bg:#f6f4ef;--rail:#efece3;--soft:#efece4;--line:#e4dfd4;--ink:#1d1b17;--muted:#645d52;--hover:#ebe6dc;--blue:#b45309;--surface:#fffdf9;--green:#37702f}
+:root[data-theme=cryo] body{--bg:#06090c;--rail:#04070a;--soft:#132129;--line:#1c2a31;--ink:#e4f0f2;--muted:#93a8b0;--hover:#12292b;--blue:#4fe0d6;--surface:#0b1116;--green:#49d98d}
+:root[data-theme=one-dark] body{--bg:#282c34;--rail:#21252b;--soft:#323842;--line:#3e4451;--ink:#abb2bf;--muted:#8b93a1;--hover:#2c313c;--blue:#61afef;--surface:#2c313c;--green:#98c379}
+:root[data-theme=warm] body{--accent-bg:#f5e9da;--accent-line:#e2cdb2}
+:root[data-theme=cryo] body{--accent-bg:#12292b;--accent-line:#245157}
+:root[data-theme=one-dark] body{--accent-bg:#323842;--accent-line:#3e4451}
+:root[data-theme=one-dark] body{--sessionDae-btn-bg:#3f444e;--sessionDae-btn-bg-hover:#4b5263;--sessionDae-btn-ink:#d7dae0;--sessionDae-btn-border:#4b5263}
+body{--sessionDae-btn-bg:var(--blue);--sessionDae-btn-bg-hover:color-mix(in srgb,var(--blue) 88%,var(--ink));--sessionDae-btn-ink:var(--surface);--sessionDae-btn-border:var(--blue);--sessionDae-ui-font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;--sessionDae-code-font:"SFMono-Regular",Menlo,Consolas,monospace;-webkit-text-size-adjust:100%}
+:root[data-theme=warm] #welcome{--hero-light:#e99342}
+:root[data-theme=cryo] #welcome{--hero-light:#a5fff5;--home-line:var(--line)}
+:root[data-theme=one-dark] #welcome{--hero-light:#61afef;--home-line:var(--line)}
+:root{--lightningcss-light:initial;--lightningcss-dark: ;color-scheme:light;--sessionDae-led-pulse-min:.6}
+:root[data-theme=cryo]{--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;--sessionDae-led-pulse-min:.35}
+:root[data-theme=one-dark]{--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;--sessionDae-led-pulse-min:.35}
