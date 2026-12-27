@@ -537,6 +537,9 @@ export function LocalConfigPanel({ variant = "panel", on_applied }: LocalConfigP
           </div>
         )}
 
+        {/* 导入/保存反馈紧跟在上方（不要放列表底部，小屏会被裁到可视区外看不到） */}
+        {feedbackBox}
+
         <div style={styles.sectionLabel}>选择配置方式</div>
         <div style={styles.choiceList}>
           <button
@@ -597,8 +600,6 @@ export function LocalConfigPanel({ variant = "panel", on_applied }: LocalConfigP
             </span>
           </button>
         </div>
-
-        {feedbackBox}
 
         <div style={styles.actions}>
           <button
