@@ -59,6 +59,46 @@
 - `POST /api/model-settings` → 提交 `{ claude, codex }` 中的任意部分；校验后原子写入 `<data_dir>/model-settings.json`（`SESSIONDAE_MODEL_SETTINGS` 可覆盖），**不读写** `~/.claude/settings.json` 与 `~/.codex/config.toml`。
 - 旧路径 `/api/subagent-models` 与 `/api/codex-model` 仅作为兼容适配，落到同一份 `model-settings.json`。
 
+### Agent Teams 接口（`routes/team-api.mjs`）
+
+团队数据位于 `<effective_home>/.claude/teams/<team_id>/`：`meta.json`、`tasks.json`、`messages.jsonl`、`events.log`、`artifacts/`，索引 `index.json`。团队环境变量通过 `team-spawner.mjs` 注入成员 PTY（7 个 `SESSIONDAE_TEAM_*`，见 docs/cli.md §5）。
+
+| 方法 | 路径 | 鉴权 | 说明 |
+|---|---|---|---|
+| GET | `/api/teams` | 需认证 | 团队列表（去除 `team_token`） |
+| GET | `/api/teams/:id` | 需认证 | 团队详情（含 `team_token`，单用户信任模型） |
+| GET | `/api/teams/:id/tasks` | 需认证 | 任务列表 `{ ok, team_id, tasks }` |
+| POST | `/api/teams/:id/dissolve` | 需认证 | 解散团队（标记 dissolved、杀成员 PTY、停 watcher、吊销 ACL） |
+| POST | `/api/teams/:id/reassign-lead` | `X-SessionDae-Team-Token`（仅该 team） | `{ new_lead_agent_id }` 更换 lead（同步更新 `lead_agent_name`） |
+| GET | `/api/teams/:id/messages?after=<seq>&limit=<n>` | loopback + team token | 增量查询队友消息（`after` 默认 0，`limit` 默认 50、上限 200）→ `{ ok, messages, next_seq }` |
+| POST | `/api/teams/:id/messages` | loopback + team token + `X-SessionDae-Agent-Id`（成员） | 发送队友消息（见下） |
+| POST | `/api/teams/:id/tasks` | loopback + team token + agent id（lead） | 创建任务 `{ title, description, assigned_to?, dependencies? }` |
+| POST | `/api/teams/:id/tasks/:tid/claim` | loopback + team token + agent id | 认领 pending 任务（置 `in_progress`、`assigned_to=caller`、记录 `claimed_at`/`last_heartbeat`） |
+| POST | `/api/teams/:id/tasks/:tid/submit` | loopback + team token + agent id（assignee） | 提交结果 `{ status: "completed"\|"failed", result_summary?, artifact_paths? }` |
+| POST | `/api/teams/:id/tasks/:tid/heartbeat` | loopback + team token + agent id | 刷新心跳（不匹配时 200 `{ok:false}`，不报错） |
+| POST | `/api/teams/:id/tasks/:tid/update` | loopback + team token + agent id（lead） | 更新任务字段（见下） |
+| POST | `/api/teams/:id/tasks/:tid/delete` | loopback + team token + agent id（lead） | 删除任务（存在依赖者时 400 `has_dependents`；成功广播 `team-task-removed`） |
+| POST | `/api/teams/:id/spawn` | loopback + team token + agent id（lead） | 添加队友 `{ agent_id, agent_name }`（新会话使用同团队 env） |
+| POST | `/api/teams/:id/leave` | loopback + team token + agent id | `{ current_task_id? }` 释放调用者持有的任务（`RollbackStale` 回到 pending） |
+| POST | `/api/teams/:id/re-register` | loopback + team token + agent id | 校正成员 `session_id`（CLI 启动时上报） |
+| POST | `/api/teams/:id/tasks-loopback` | loopback（无需 team token） | `/<团队名> <prompt>` 斜杠命令通道：`{ prompt }`（非空、≤8 KiB）创建 `created_by:"slash"` 的任务 → `{ ok, task_id }` |
+
+**队友消息 `POST /api/teams/:id/messages`**：请求体 `{ to, message, summary? }`。`to` 支持成员名（不区分大小写）、`agent_id`、`"lead"` 别名（lead_agent_id）或 `"*"`（除发送者外全部成员）；空内容 → 400 `content_required`；UTF-8 字节 > 32 KiB → 400 `content_too_long`；未知收件人 → 400 `unknown_recipient`；给自己 → 400 `cannot_message_self`；无其他成员广播 → 400 `no_recipients`；非团队成员 → 403 `not_member`。服务端先把记录追加到 `<team_dir>/messages.jsonl`（`{ seq, id, from_agent_id, from_agent_name, to, content, ts }`，`to` 为解析后的成员名或 `*`）并写 `events.log` 的 `team_message` 审计，再逐个投递：目标会话存活时调用 `SubmitToSession_` 把下面格式的文本注入目标 PTY，否则记入 `failed`（`session_not_alive` / `not_delivered`）；部分失败不影响其他目标，全部失败仍返回 200（消息已持久化可补读）。响应：
+```json
+{ "ok": true, "message_id": "…", "seq": 1,
+  "delivered": [{ "agent_id": "…", "agent_name": "worker-a", "session_id": "…" }],
+  "failed": [{ "agent_id": "…", "agent_name": "worker-b", "reason": "session_not_alive" }] }
+```
+注入文本格式（以标签开头，便于 CLI 识别与 Web 端过滤用户气泡）：
+```text
+<teammate-message teammate_id="<from_agent_id>" from="<from_name>" role="lead|member" team="<team_name>" message_id="<id>">
+<content>
+</teammate-message>
+```
+属性值做 XML 转义（`& < > "`）；正文中字面量 `</teammate-message>`（不区分大小写）替换为 `&lt;/teammate-message&gt;` 防止逃逸。Web 客户端不渲染含 `<teammate-message` 的 `user_message` 气泡；CLI 将其作为用户消息处理并可用 `SendMessage` 回复 `from`。
+
+**任务更新 `POST /api/teams/:id/tasks/:tid/update`**：请求体可含 `title`/`subject`（非空字符串，写入 `title`）、`description`（字符串）、`assigned_to`（成员 agent_id、`null` 或空串取消指派；非成员 → 400 `assigned_to_not_member`）、`dependencies`（任务 id 字符串数组：去重、不能包含自身 `dep_self`、必须存在 `dependency_not_found`、无环 `dependency_cycle`）；携带 `status` → 400 `use_claim_or_submit`（状态变更只能走 claim/submit）；没有任何可更新字段 → 400 `no_fields_to_update`；仅 `meta.lead_agent_id` 可调用（否则 403 `not_lead`），调用者必须在成员列表（否则 403 `not_member`）；无变化不写盘。响应 `{ ok: true, task, changed: ["assigned_to", …] }`，写 `events.log` 的 `task_updated` 审计。**删除**无请求体字段，成功 `{ ok: true }` 并写 `task_deleted` 审计 + 广播 `team-task-removed`。loopback-only 接口对非 loopback 请求一律返回 404。
+
 ## 2. WebSocket 消息
 
 - 连接：`ws://127.0.0.1:<port>/ws`（本地模式 loopback 直接通过；relay 模式/远程需 cookie 或 `x-sessiondae-local-token` 头）；跨节点查看：`/node/<machineId>/ws`。
@@ -77,7 +117,9 @@
 | `session-stop` / `session-delete` / `session-rename` / `session-activate` / `session-switch` / `session-restore` | `session_id` / `name` | 会话生命周期 |
 | `ui-prefs-update` | `patch` | UI 偏好（主题、侧栏…） |
 | `client-interests` | `sessions: string[]` | 声明当前查看的会话集合（≤64） |
-| `input-focus` / `agent-reconcile-request` / `shell-output-request` / `shell-kill` / `history-request` / `wheel-debug-event` / `team-*` / `update-*` | 见对应处理器 | 其他能力 |
+| `team-create` | `name`, `workspace`, `lead_agent`, `members: string[]`, `max_members?` | 创建团队并经 `team-spawner` 拉起 lead/member 会话；成功广播 `team-created`，失败回 `error`（`original_type: "team-create"`） |
+| `team-dissolve` / `team-list` / `team-tasks-list` / `team-task-create` / `team-reassign-lead` | `team_id`, `title?`, `new_lead_agent_id?` … | 团队管理/查询（`ws/team-handlers.mjs`） |
+| `input-focus` / `agent-reconcile-request` / `shell-output-request` / `shell-kill` / `history-request` / `wheel-debug-event` / `update-*` | 见对应处理器 | 其他能力 |
 
 ### 服务端 → 客户端（S→C）
 | 类型 | 关键字段 | 说明 |
@@ -93,9 +135,10 @@
 | `session-created` / `session-updated` / `session-renamed` / `session-ended` / `session-deleted` / `session-respawned` / `session-superseded` / `session-snapshot` | 对应会话记录 | 会话事件与快照 |
 | `dialog-state` | `session_id`, `pending` | 跨会话的等待回答指示 |
 | `interrupt-ack` | `session_id`, `intent_id`, `result` | 中断结果（仅请求方） |
-| `error` | `code`, `message`, `session_id?`, … | 错误提示 |
+| `error` | `code`, `message`, `session_id?`, `original_type?`, … | 错误提示（`team-create` 等处理器失败时带 `original_type`；前端经全局 toast + `window` 事件 `sessionDae-ws-error` 展示） |
+| `team-created` / `team-dissolved` / `team-list-snapshot` / `team-member-added` / `team-lead-changed` / `team-tasks-snapshot` / `team-task-updated` / `team-task-removed` / `team-meta-changed` | `team`, `team_id`, `member`, `task`, `tasks`, `meta` … | Agent Teams 实时广播（前端 `useTeamsStore` 维护团队列表、成员、lead 与任务；`team-watcher` 节流 200ms 广播 `tasks.json` 变化，任务删除/lead 变更即时广播） |
 | **`local-config-changed`** | `ok`, `base_url`, `key_alias`, `source`, `models_source`, `config_error`, `changed_at` | **本地模式增量**：自有 `.sedae-config.yaml` 热更新成功后的广播；前端刷新本地配置面板/门状态/模型列表 |
-| `update-*` / `team-*` / `dispatch-event` / `feature-update` / `input-wake` / `input-ack` / `attachment-update` / `shells-state` / `shell-output` / `shell-kill-ack` / `agent-reconcile-reply` / `history-reply` / `agents-changed` / `standby-changed` / `standby-open` / `node-input` / `node-event-publish` / `canon-sync-progress` / `auto-update-scanner-disabled` | — | 功能域消息 |
+| `update-*` / `dispatch-event` / `feature-update` / `input-wake` / `input-ack` / `attachment-update` / `shells-state` / `shell-output` / `shell-kill-ack` / `agent-reconcile-reply` / `history-reply` / `agents-changed` / `standby-changed` / `standby-open` / `node-input` / `node-event-publish` / `canon-sync-progress` / `auto-update-scanner-disabled` | — | 功能域消息 |
 
 ## 3. 终端与结构化协议（CLI ⇄ 服务端）
 

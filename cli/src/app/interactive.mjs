@@ -25,6 +25,9 @@ import {
   CompleteCommandText_,
 } from "../ui/suggestions.mjs";
 import { CreateMcpManager_ } from "../mcp/client.mjs";
+import { PrepareTeamSession_ } from "../team/session.mjs";
+import { ResolveLoopbackPort_ } from "../team/env.mjs";
+import { CreateTeamClient_ } from "../team/client.mjs";
 import {
   TUI_COLORS,
   GLYPHS,
@@ -202,12 +205,29 @@ function FormatToolSummary_(name, input) {
   return args ? `${name}(${args})` : name;
 }
 
+const TEAMMATE_MESSAGE_TAG = "<teammate-message";
+
+/**
+ * 判断一段文本是否是队友消息（服务端以 <teammate-message ...> 标签开头注入）。
+ * 粘贴帧被拆分时，首个非空白片段可能是标签前缀（如 "<teammate-mes"）。
+ */
+export function LooksLikeTeammateMessageText_(text) {
+  const trimmed = String(text ?? "").trimStart();
+  if (!trimmed) return false;
+  if (trimmed.includes(TEAMMATE_MESSAGE_TAG)) return true;
+  return trimmed.startsWith("<") && TEAMMATE_MESSAGE_TAG.startsWith(trimmed);
+}
+
+const MAX_TEAM_SLASH_PROMPT_BYTES = 8 * 1024;
+
 /**
  * 运行交互式 CLI。返回 Promise，在退出时 resolve。
  */
 export async function RunInteractive_(config, args = {}) {
   const write = typeof args.write === "function" ? args.write : (s) => process.stdout.write(s);
   const stdin = args.stdin || process.stdin;
+  const stderr = args.stderr || process.stderr;
+  const cli_env = args.env || process.env;
 
   // ---------- 会话加载 / 新建 ----------
   const store = new CliSessionStore({
@@ -355,6 +375,12 @@ export async function RunInteractive_(config, args = {}) {
     mcp_error = err?.message || String(err);
   }
   const mcp_warnings = mcp?.Warnings_?.() || [];
+  // 团队会话：准备团队上下文（失败降级为普通会话并告警），随后构造带团队工具/提示的 runner
+  const team_session = await PrepareTeamSession_(config, {
+    stderr,
+    local_token: typeof cli_env.SESSIONDAE_LOCAL_TOKEN === "string" ? cli_env.SESSIONDAE_LOCAL_TOKEN : "",
+  });
+  const team_runtime = team_session?.runtime || null;
   const runner = new AgentRunner({ config, session: store, permission, mcp });
   const loaded_count = runner.LoadFromSession_();
 
@@ -368,6 +394,9 @@ export async function RunInteractive_(config, args = {}) {
   let turn_abort = null;
   let active_dialog = null;
   let running_command_buffer = "";
+  let pending_user_messages = []; // 运行中提交的整行输入 / 对话框期间到达的队友消息（FIFO）
+  let dialog_teammate_buffer = ""; // 权限对话框打开期间缓冲的 <teammate-message> 文本
+  let team_dispose_promise = null;
   let pending_compact = false;
   let exited = false;
   let current_round = null; // { message_id, text, thinking, completed:boolean }
@@ -802,6 +831,11 @@ export async function RunInteractive_(config, args = {}) {
   function CloseDialog_(dialog, value) {
     if (!dialog || dialog.closed) return;
     dialog.closed = true;
+    if (dialog_teammate_buffer) {
+      // 对话框关闭时仍残留缓冲的队友消息（尚未收到提交回车）：放入队列，待回合结束后处理
+      pending_user_messages.push(dialog_teammate_buffer);
+      dialog_teammate_buffer = "";
+    }
     try {
       protocol.EmitEvent_({
         type: "tui_dialog",
@@ -826,6 +860,7 @@ export async function RunInteractive_(config, args = {}) {
   }
   function AskDialog_(request) {
     return new Promise((resolve) => {
+      dialog_teammate_buffer = "";
       const dialog = {
         request_id: request.request_id,
         title: "需要权限确认",
@@ -871,10 +906,25 @@ export async function RunInteractive_(config, args = {}) {
       RenderDialog_(dialog);
       return;
     }
-    if (ev.type === "submit") { CloseDialog_(dialog, dialog.options[dialog.focus]?.value || "deny"); return; }
+    if (ev.type === "submit") {
+      if (dialog_teammate_buffer) {
+        // 队友消息自带的回车：只把缓冲消息放入队列，不确认也不取消当前对话框
+        pending_user_messages.push(dialog_teammate_buffer);
+        dialog_teammate_buffer = "";
+        return;
+      }
+      CloseDialog_(dialog, dialog.options[dialog.focus]?.value || "deny");
+      return;
+    }
     if (ev.type === "escape" || ev.type === "ctrl-c") { CloseDialog_(dialog, "deny"); return; }
     if (ev.type === "text") {
-      for (const ch of String(ev.text || "")) {
+      const text = String(ev.text || "");
+      if (dialog_teammate_buffer || LooksLikeTeammateMessageText_(text)) {
+        // 对话框期间到达的队友消息：整段缓冲，不扫描数字键（避免误选选项）
+        dialog_teammate_buffer += text;
+        return;
+      }
+      for (const ch of text) {
         if (ch >= "1" && ch <= "9") {
           const idx = Number(ch) - 1;
           if (idx >= 0 && idx < dialog.options.length) {
@@ -897,6 +947,45 @@ export async function RunInteractive_(config, args = {}) {
     } else {
       emit("已安装技能：无（把技能文件夹放到 ~/.sessionDae/skills/<name>/SKILL.md 后新建会话）");
     }
+  }
+
+  // 团队斜杠命令：/<团队名> <prompt> → 查找同名 active 团队并向 lead 排任务（tasks-loopback）
+  async function TryRouteTeamSlashCommand_(cmd, rest, emit) {
+    const team_name = String(cmd || "").replace(/^\//, "");
+    if (!team_name) return false;
+    const port = ResolveLoopbackPort_(cli_env);
+    if (!port) return false;
+    const client = CreateTeamClient_({
+      web_port: port,
+      local_token: typeof cli_env.SESSIONDAE_LOCAL_TOKEN === "string" ? cli_env.SESSIONDAE_LOCAL_TOKEN : "",
+    });
+    let teams;
+    try {
+      teams = await client.ListTeams();
+    } catch (err) {
+      emit(`无法查询团队列表：${err?.message || err}`);
+      return true;
+    }
+    const team = (Array.isArray(teams) ? teams : []).find(
+      (t) => t && t.status === "active" && String(t.name || "") === team_name,
+    );
+    if (!team) return false;
+    if (!rest) {
+      emit(`用法：/${team.name} <prompt>`);
+      emit(`向团队「${team.name}」提交任务；prompt 不能为空，最多 8 KiB。`);
+      return true;
+    }
+    if (Buffer.byteLength(rest, "utf8") > MAX_TEAM_SLASH_PROMPT_BYTES) {
+      emit(`prompt 过长（最多 8 KiB），未提交到团队「${team.name}」。`);
+      return true;
+    }
+    try {
+      const res = await client.SubmitSlashTask(team.id || team.team_id, rest);
+      emit(`已向团队「${team.name}」提交任务：${res?.task_id || "(未知 id)"}`);
+    } catch (err) {
+      emit(`向团队「${team.name}」提交任务失败：${err?.message || err}`);
+    }
+    return true;
   }
 
   async function HandleSlashCommand_(text) {
@@ -1046,9 +1135,11 @@ export async function RunInteractive_(config, args = {}) {
         case "/exit":
         case "/quit": {
           Cleanup_();
+          await FlushTeamDispose_();
           process.exit(0);
         }
         default: {
+          if (await TryRouteTeamSlashCommand_(cmd, rest, emit)) return true;
           emit(`未知命令：${cmd}（输入 /help 查看帮助）`);
           return true;
         }
@@ -1096,6 +1187,31 @@ export async function RunInteractive_(config, args = {}) {
         protocol.EmitContext_(runner.GetOscUsage_());
       } catch { /* ignore */ }
     }
+    DrainQueuedInput_();
+  }
+
+  // 处理运行中排队的输入（用户回车提交 / 对话框期间到达的队友消息），FIFO 逐条：
+  //   斜杠命令走 HandleSlashCommand_；其余作为新一轮用户回合提交。
+  function DrainQueuedInput_() {
+    if (running || active_dialog || exited) return false;
+    while (pending_user_messages.length > 0) {
+      const text = String(pending_user_messages.shift() || "").trim();
+      if (!text) continue;
+      if (text.startsWith("/")) {
+        Promise.resolve(HandleSlashCommand_(text)).catch((err) => {
+          PrintLine_(`命令执行失败：${err?.message || err}`);
+        }).then(() => {
+          if (!running && !active_dialog && !exited && live_enabled) RenderLive_();
+          if (!running && !active_dialog && !exited) DrainQueuedInput_();
+        });
+        return true;
+      }
+      history.push(text);
+      if (history.length > 200) history.shift();
+      void StartTurn_(text, text);
+      return true;
+    }
+    return false;
   }
 
   async function StartTurn_(display_text, api_text = display_text) {
@@ -1235,6 +1351,7 @@ export async function RunInteractive_(config, args = {}) {
         try { protocol.EndTurn_("idle"); } catch { /* ignore */ }
         live_enabled = true;
         Prompt_();
+        DrainQueuedInput_();
       }, 400);
       error_idle_timer.unref?.();
     }
@@ -1416,7 +1533,7 @@ export async function RunInteractive_(config, args = {}) {
       case "ctrl-d": {
         if (line_chars.length === 0) {
           Cleanup_();
-          process.exit(0);
+          void FlushTeamDispose_().then(() => process.exit(0));
         }
         return;
       }
@@ -1497,6 +1614,9 @@ export async function RunInteractive_(config, args = {}) {
         }
       } else if (cmd.startsWith("/compact")) {
         pending_compact = true;
+      } else {
+        // 运行中提交的整行输入（含注入的 <teammate-message>）进入待处理队列，回合结束后自动处理
+        pending_user_messages.push(cmd);
       }
       RenderLive_();
       return;
@@ -1535,6 +1655,10 @@ export async function RunInteractive_(config, args = {}) {
   }
   if (mcp_error) RawWrite_(Error_(`  MCP 配置错误：${mcp_error}`) + "\r\n");
   for (const w of mcp_warnings) RawWrite_(Dim_(`  [mcp] ${w}`) + "\r\n");
+  if (team_runtime?.info) {
+    const ti = team_runtime.info;
+    RawWrite_(Dim_(`  团队：${ti.team_name || ti.team_id} · ${ti.agent_name}（${ti.role === "lead" ? "lead" : "member"}）· ${Array.isArray(ti.members) ? ti.members.length : 0} 名成员`) + "\r\n");
+  }
   if (loaded_count > 0) {
     RawWrite_(Dim_(`  已恢复会话 ${session_id}（${loaded_count} 条历史消息）`) + "\r\n");
   }
@@ -1554,6 +1678,31 @@ export async function RunInteractive_(config, args = {}) {
 
   // ---------- stdin 接入 ----------
   const parser = CreateInputParser_();
+  // 团队退出清理：停止心跳 + /leave 释放当前任务；Cleanup_ 只触发一次，退出前 FlushTeamDispose_ 等待其结果（最多 800ms）
+  function DisposeTeamSession_() {
+    if (!team_runtime) return null;
+    if (!team_dispose_promise) {
+      try {
+        team_dispose_promise = Promise.resolve(team_runtime.Dispose_?.()).catch(() => {});
+      } catch {
+        team_dispose_promise = Promise.resolve();
+      }
+    }
+    return team_dispose_promise;
+  }
+  async function FlushTeamDispose_() {
+    const pending = DisposeTeamSession_();
+    if (!pending) return;
+    let timer = null;
+    try {
+      await Promise.race([
+        pending,
+        new Promise((resolve) => { timer = setTimeout(resolve, 800); }),
+      ]);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
   function Cleanup_() {
     if (exited) return;
     exited = true;
@@ -1563,6 +1712,7 @@ export async function RunInteractive_(config, args = {}) {
     try { EndStreamingText_(); } catch { /* ignore */ }
     try { ClearLive_(); } catch { /* ignore */ }
     try { SetCursorHidden_(false); } catch { /* ignore */ }
+    try { DisposeTeamSession_(); } catch { /* ignore */ }
     try { mcp?.Close_?.(); } catch { /* ignore */ }
     try { stdin.setRawMode?.(false); } catch { /* ignore */ }
   }
@@ -1587,6 +1737,7 @@ export async function RunInteractive_(config, args = {}) {
     process.once?.("SIGINT", onSignal);
     process.once?.("SIGTERM", onSignal);
   });
+  await FlushTeamDispose_();
 }
 
 export const _Internal = { CharWidth_, VisualWidth_, FormatToolSummary_, TruncateOneLine_ };

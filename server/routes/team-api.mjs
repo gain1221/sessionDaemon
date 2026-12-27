@@ -33,7 +33,14 @@ import {
   UpdateHeartbeat,
   ListTasks,
   RollbackStale,
+  UpdateTask,
+  DeleteTask,
+  AppendEvent,
 } from "../services/team-task-store.mjs";
+import { AppendMessage, ListMessages } from "../services/team-message-store.mjs";
+import { SubmitToSession_ } from "../services/pty-submit.mjs";
+import { Broadcast } from "../utils/broadcast.mjs";
+import { MakeTeamTaskRemovedMessage } from "../protocol.mjs";
 import { IsValidId } from "../utils/id-validation.mjs";
 
 // ---------- middleware helpers ----------
@@ -95,10 +102,68 @@ function ReadJsonBody(req, res, max_bytes, cb) {
 }
 
 const MAX_BODY = 64 * 1024;
+// 队友消息请求体上限：内容上限 32KiB（UTF-8 字节）+ JSON 转义开销。
+const MAX_MESSAGE_BODY = 128 * 1024;
+const MAX_MESSAGE_CONTENT_BYTES = 32 * 1024;
 // Slash-injected loopback prompts are bounded tighter than MAX_BODY so a
 // single oversized prompt cannot dominate tasks.json (MAX_TASKS_BYTES=1MiB).
 // 8 KiB matches what the tasks-loopback header comment promises.
 const MAX_LOOPBACK_PROMPT = 8 * 1024;
+
+// ---------- 队友消息 helpers ----------
+
+function TeamMemberById_(meta, agent_id) {
+  if (!meta || !Array.isArray(meta.member_sessions)) return null;
+  return meta.member_sessions.find((m) => m && m.agent_id === agent_id) || null;
+}
+
+/**
+ * 解析消息收件人：
+ *   - "*"：除发送者外的全部成员（无其他成员 → no_recipients）
+ *   - 成员 agent_name（不区分大小写）→ agent_id → "lead" 别名（lead_agent_id）
+ *   - 自己 → cannot_message_self；找不到 → unknown_recipient
+ */
+export function ResolveMessageTargets_(meta, caller_agent_id, to_raw) {
+  const to = typeof to_raw === "string" ? to_raw.trim() : "";
+  if (!to) return { ok: false, reason: "recipient_required" };
+  const members = Array.isArray(meta?.member_sessions) ? meta.member_sessions : [];
+  if (to === "*") {
+    const targets = members.filter((m) => m.agent_id !== caller_agent_id);
+    if (targets.length === 0) return { ok: false, reason: "no_recipients" };
+    return { ok: true, to: "*", targets };
+  }
+  const lower = to.toLowerCase();
+  let target = members.find((m) => String(m.agent_name || "").toLowerCase() === lower) || null;
+  if (!target) target = members.find((m) => m.agent_id === to) || null;
+  if (!target && lower === "lead") target = members.find((m) => m.agent_id === meta.lead_agent_id) || null;
+  if (!target) return { ok: false, reason: "unknown_recipient" };
+  if (target.agent_id === caller_agent_id) return { ok: false, reason: "cannot_message_self" };
+  return { ok: true, to: target.agent_name || target.agent_id, targets: [target] };
+}
+
+function XmlEscapeAttr_(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/** 构造注入到目标成员 PTY 的 <teammate-message> 文本（属性 XML 转义，正文闭合标签转义）。 */
+export function FormatTeammateMessage_(meta, from_member, record) {
+  const role = from_member.agent_id === meta.lead_agent_id ? "lead" : "member";
+  const from_name = from_member.agent_name || from_member.agent_id;
+  const content = String(record.content ?? "").replace(/<\/teammate-message>/gi, "&lt;/teammate-message&gt;");
+  return (
+    `<teammate-message teammate_id="${XmlEscapeAttr_(from_member.agent_id)}"` +
+    ` from="${XmlEscapeAttr_(from_name)}"` +
+    ` role="${role}"` +
+    ` team="${XmlEscapeAttr_(meta.name || "")}"` +
+    ` message_id="${XmlEscapeAttr_(record.id)}">\n` +
+    `${content}\n` +
+    `</teammate-message>`
+  );
+}
 
 // ---------- route registration ----------
 
@@ -439,6 +504,186 @@ export function RegisterTeamApiRoutes(router, ctx) {
         });
         if (!result.ok) return Send400(res, result.reason);
         Send200(res, { ok: true, drifted: !!result.drifted });
+      } catch (err) {
+        Send500(res, err.message);
+      }
+    });
+  });
+
+  // POST /api/teams/:id/messages — 队友消息发送 + 持久化 + 注入目标成员 PTY
+  router.post("/api/teams/:id/messages", (req, res) => {
+    if (!IsValidId(req.params.id)) return Send400(res, "invalid_id");
+    if (!IsLoopback(req)) return Send404(res);
+    const entry = RequireTeamToken(ctx, req);
+    if (!entry || entry.team_id !== req.params.id) return Send404(res);
+    ReadJsonBody(req, res, MAX_MESSAGE_BODY, async (payload) => {
+      const team_id = req.params.id;
+      const caller_id = req.headers["x-sessiondae-agent-id"];
+      if (!caller_id) return Send400(res, "x-sessiondae-agent-id required");
+      try {
+        const meta = ctx.team_store.ReadMeta(team_id);
+        if (!meta) return Send404(res);
+        if (meta.status !== "active") return Send400(res, `status_${meta.status}`);
+        const caller = TeamMemberById_(meta, caller_id);
+        if (!caller) return Send403(res, "not_member");
+        const body = payload && typeof payload === "object" ? payload : {};
+        const raw_content = typeof body.message === "string" ? body.message
+          : (typeof body.content === "string" ? body.content : "");
+        if (raw_content.trim().length === 0) return Send400(res, "content_required");
+        if (Buffer.byteLength(raw_content, "utf8") > MAX_MESSAGE_CONTENT_BYTES) return Send400(res, "content_too_long");
+        const resolved = ResolveMessageTargets_(meta, caller.agent_id, body.to);
+        if (!resolved.ok) return Send400(res, resolved.reason);
+        const appended = await AppendMessage(ctx.team_store.TeamDir_(team_id), {
+          from_agent_id: caller.agent_id,
+          from_agent_name: caller.agent_name || caller.agent_id,
+          to: resolved.to,
+          content: raw_content,
+        });
+        if (!appended.ok) return Send400(res, appended.reason);
+        const record = appended.message;
+        const text = FormatTeammateMessage_(meta, caller, record);
+        const delivered = [];
+        const failed = [];
+        for (const target of resolved.targets) {
+          const sid = target.session_id;
+          const alive = !!sid && (typeof ctx.pty_manager?.IsAlive === "function" ? ctx.pty_manager.IsAlive(sid) : true);
+          if (!alive) {
+            failed.push({ agent_id: target.agent_id, agent_name: target.agent_name || target.agent_id, reason: "session_not_alive" });
+            continue;
+          }
+          try {
+            const r = await SubmitToSession_(ctx, sid, text, undefined);
+            if (r && r.ok === false) {
+              failed.push({ agent_id: target.agent_id, agent_name: target.agent_name || target.agent_id, reason: r.reason || "not_delivered" });
+            } else {
+              delivered.push({ agent_id: target.agent_id, agent_name: target.agent_name || target.agent_id, session_id: sid });
+            }
+          } catch (err) {
+            failed.push({ agent_id: target.agent_id, agent_name: target.agent_name || target.agent_id, reason: "not_delivered" });
+          }
+        }
+        try {
+          AppendEvent(ctx.team_store.TeamDir_(team_id), {
+            type: "team_message",
+            message_id: record.id,
+            seq: record.seq,
+            from: caller.agent_id,
+            to: record.to,
+            delivered: delivered.map((x) => x.agent_id),
+            failed: failed.map((x) => x.agent_id),
+          });
+        } catch { /* audit is best-effort */ }
+        Send200(res, { ok: true, message_id: record.id, seq: record.seq, delivered, failed });
+      } catch (err) {
+        Send500(res, err.message);
+      }
+    });
+  });
+
+  // GET /api/teams/:id/messages?after=<seq>&limit=<n> — 增量查询（消息补读）
+  router.get("/api/teams/:id/messages", (req, res) => {
+    if (!IsValidId(req.params.id)) return Send400(res, "invalid_id");
+    if (!IsLoopback(req)) return Send404(res);
+    const entry = RequireTeamToken(ctx, req);
+    if (!entry || entry.team_id !== req.params.id) return Send404(res);
+    try {
+      const meta = ctx.team_store.ReadMeta(req.params.id);
+      if (!meta) return Send404(res);
+      const after_raw = Number.parseInt(String(req.query?.after ?? "0"), 10);
+      const limit_raw = Number.parseInt(String(req.query?.limit ?? ""), 10);
+      const result = ListMessages(ctx.team_store.TeamDir_(req.params.id), {
+        after_seq: Number.isFinite(after_raw) && after_raw > 0 ? after_raw : 0,
+        limit: Number.isFinite(limit_raw) && limit_raw > 0 ? limit_raw : undefined,
+      });
+      Send200(res, { ok: true, messages: result.messages, next_seq: result.next_seq });
+    } catch (err) {
+      Send500(res, err.message);
+    }
+  });
+
+  // POST /api/teams/:id/tasks/:tid/update — lead 更新任务字段（标题/描述/指派/依赖）
+  router.post("/api/teams/:id/tasks/:tid/update", (req, res) => {
+    if (!IsValidId(req.params.id) || !IsValidId(req.params.tid)) return Send400(res, "invalid_id");
+    if (!IsLoopback(req)) return Send404(res);
+    const entry = RequireTeamToken(ctx, req);
+    if (!entry || entry.team_id !== req.params.id) return Send404(res);
+    ReadJsonBody(req, res, MAX_BODY, async (payload) => {
+      const team_id = req.params.id;
+      const tid = req.params.tid;
+      const caller_id = req.headers["x-sessiondae-agent-id"];
+      if (!caller_id) return Send400(res, "x-sessiondae-agent-id required");
+      try {
+        await ctx.team_acl.GetMutex(team_id).runExclusive(async () => {
+          const meta = ctx.team_store.ReadMeta(team_id);
+          if (!meta) return Send404(res);
+          if (meta.status !== "active") return Send400(res, `status_${meta.status}`);
+          if (!TeamMemberById_(meta, caller_id)) return Send403(res, "not_member");
+          if (caller_id !== meta.lead_agent_id) return Send403(res, "not_lead");
+          const body = payload && typeof payload === "object" ? payload : {};
+          if (Object.prototype.hasOwnProperty.call(body, "status")) {
+            return Send400(res, "use_claim_or_submit");
+          }
+          const patch = {};
+          const title_raw = body.title !== undefined ? body.title : body.subject;
+          if (title_raw !== undefined) {
+            if (typeof title_raw !== "string" || title_raw.trim().length === 0) return Send400(res, "title_required");
+            patch.title = title_raw;
+          }
+          if (body.description !== undefined) {
+            if (typeof body.description !== "string") return Send400(res, "invalid_description");
+            patch.description = body.description;
+          }
+          if (body.assigned_to !== undefined) {
+            if (body.assigned_to === null || body.assigned_to === "") {
+              patch.assigned_to = null;
+            } else if (typeof body.assigned_to === "string") {
+              const member = TeamMemberById_(meta, body.assigned_to);
+              if (!member) return Send400(res, "assigned_to_not_member");
+              patch.assigned_to = member.agent_id;
+            } else {
+              return Send400(res, "invalid_assigned_to");
+            }
+          }
+          if (body.dependencies !== undefined) {
+            if (!Array.isArray(body.dependencies) || body.dependencies.some((d) => typeof d !== "string")) {
+              return Send400(res, "invalid_dependencies");
+            }
+            patch.dependencies = body.dependencies;
+          }
+          if (Object.keys(patch).length === 0) return Send400(res, "no_fields_to_update");
+          const r = await UpdateTask(ctx.team_store.TeamDir_(team_id), tid, patch);
+          if (!r.ok) return Send400(res, r.reason);
+          Send200(res, { ok: true, task: r.task, changed: r.changed });
+        });
+      } catch (err) {
+        Send500(res, err.message);
+      }
+    });
+  });
+
+  // POST /api/teams/:id/tasks/:tid/delete — lead 删除任务（存在依赖者时拒绝）
+  router.post("/api/teams/:id/tasks/:tid/delete", (req, res) => {
+    if (!IsValidId(req.params.id) || !IsValidId(req.params.tid)) return Send400(res, "invalid_id");
+    if (!IsLoopback(req)) return Send404(res);
+    const entry = RequireTeamToken(ctx, req);
+    if (!entry || entry.team_id !== req.params.id) return Send404(res);
+    ReadJsonBody(req, res, MAX_BODY, async () => {
+      const team_id = req.params.id;
+      const tid = req.params.tid;
+      const caller_id = req.headers["x-sessiondae-agent-id"];
+      if (!caller_id) return Send400(res, "x-sessiondae-agent-id required");
+      try {
+        await ctx.team_acl.GetMutex(team_id).runExclusive(async () => {
+          const meta = ctx.team_store.ReadMeta(team_id);
+          if (!meta) return Send404(res);
+          if (meta.status !== "active") return Send400(res, `status_${meta.status}`);
+          if (!TeamMemberById_(meta, caller_id)) return Send403(res, "not_member");
+          if (caller_id !== meta.lead_agent_id) return Send403(res, "not_lead");
+          const r = await DeleteTask(ctx.team_store.TeamDir_(team_id), tid);
+          if (!r.ok) return Send400(res, r.reason);
+          try { Broadcast(ctx, MakeTeamTaskRemovedMessage(team_id, tid)); } catch { /* best-effort */ }
+          Send200(res, { ok: true });
+        });
       } catch (err) {
         Send500(res, err.message);
       }

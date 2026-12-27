@@ -63,8 +63,12 @@ export function LoadInstructions_(cwd, data_dir = "", home = homedir()) {
 }
 
 export function BuildSystemPrompt_(config, { shell_info = null, tools = [], extra = {} } = {}) {
+  // 团队会话的系统提示追加段（非团队会话为空字符串 → 输出与改动前逐字一致）
+  const team_prompt = typeof extra?.team_prompt === "string"
+    ? extra.team_prompt.trim()
+    : (typeof config?.team_prompt === "string" ? config.team_prompt.trim() : "");
   if (config.system_prompt_override) {
-    // 显式 --system-prompt 覆盖：仍附带追加提示、技能与附加目录。
+    // 显式 --system-prompt 覆盖：仍附带追加提示、技能、附加目录与团队协作段。
     const parts = [String(config.system_prompt_override).trim()];
     if (config.append_system_prompt) parts.push(String(config.append_system_prompt).trim());
     const skills_prompt = BuildSkillsPrompt_(config.skills || []);
@@ -73,6 +77,7 @@ export function BuildSystemPrompt_(config, { shell_info = null, tools = [], extr
       ? `\n额外可访问目录：\n${config.add_dirs.map((d) => `- ${d}`).join("\n")}`
       : "";
     if (dirs_note) parts.push(dirs_note.trim());
+    if (team_prompt) parts.push(team_prompt);
     return parts.filter(Boolean).join("\n\n");
   }
 
@@ -124,6 +129,7 @@ export function BuildSystemPrompt_(config, { shell_info = null, tools = [], extr
   }
   if (extra?.final_mode_note) lines.push("", extra.final_mode_note);
   if (config.append_system_prompt) lines.push("", String(config.append_system_prompt).trim());
+  if (team_prompt) lines.push("", team_prompt);
 
   return lines.filter((x, i, arr) => !(x === "" && arr[i - 1] === "")).join("\n");
 }

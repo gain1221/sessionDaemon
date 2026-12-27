@@ -13,6 +13,7 @@ import { SessionCreate_2 } from "../composer/part-1.ts";
 import { AuqWaitPillView, StopTask_, useDialogStore } from "../dialogs/part-1.ts";
 import { Component_11, Icon, Icon_509Icon, Icons_507_m4, ListSection, WithNameView, WithText, WorkspacePicker } from "../icons/part-1.ts";
 import { LocalConfigFooterButton } from "../../features/auth/LocalConfigLauncher.tsx";
+import { TeamLauncher } from "../../features/teams/TeamLauncher.tsx";
 import { Helper_503_u4, Helper_93_tr, SidebarList, useNodesStore } from "../nodes/part-1.ts";
 import { usePrimaryRgbStore } from "../nodes/part-2.ts";
 import { Helper_31_re, Resize_ } from "../protocol/part-1.ts";
@@ -900,6 +901,8 @@ export function WorkspaceBranchesView({
               size: 14
             }), `提交反馈`]
           }), jsxRuntime.jsx(LocalConfigFooterButton, {
+            mobile: n
+          }), jsxRuntime.jsx(TeamLauncher, {
             mobile: n
           })]
         })]

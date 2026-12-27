@@ -101,7 +101,9 @@ export class AgentRunner {
     ].filter((rule) => typeof rule === "string" && rule.trim() && !rule.includes("("));
     const is_excluded = (name) => bare_disallowed.some((rule) => RuleMatchesToolName_(rule, name));
 
-    let tool_defs = BuildToolDefinitions_(this.skills);
+    // 团队会话：已成功准备团队上下文时才注册团队工具 / 注入团队提示
+    this.team = config.team_runtime && config.team_info && config.team_runtime.available !== false ? config.team_runtime : null;
+    let tool_defs = BuildToolDefinitions_(this.skills, { team_enabled: !!this.team });
     if (Array.isArray(config.builtin_tools_filter)) {
       // --tools "" => 空数组，禁用全部内建工具（含 Skill），但 MCP/StructuredOutput 仍可用
       const allowed_builtin = new Set(config.builtin_tools_filter);
@@ -117,7 +119,11 @@ export class AgentRunner {
       tool_defs.push(CreateStructuredOutputToolDefinition_(this.structured_output_schema));
     }
     this.tool_defs = tool_defs;
-    this.system_prompt = BuildSystemPrompt_(config, { shell_info: this.shell, tools: this.tool_defs });
+    this.system_prompt = BuildSystemPrompt_(config, {
+      shell_info: this.shell,
+      tools: this.tool_defs,
+      extra: { team_prompt: this.team ? (config.team_prompt || "") : "" },
+    });
     if (this.structured_output_schema) {
       this.system_prompt = `${this.system_prompt}\n\n${STRUCTURED_OUTPUT_PROMPT}`;
     }
@@ -539,6 +545,7 @@ export class AgentRunner {
                 signal,
                 on_child: h.on_child,
                 env: process.env,
+                team: this.team || null,
               });
               result = typeof out === "string" ? out : JSON.stringify(out ?? "");
             }

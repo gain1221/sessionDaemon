@@ -313,6 +313,7 @@ export class TeamLifecycle {
       ...m,
       lead_agent_id: new_lead_agent_id,
       lead_session_id: target.session_id,
+      lead_agent_name: target.agent_name || new_lead_agent_id,
     }));
     this.broadcast(
       MakeTeamLeadChangedMessage(team_id, old_lead_agent_id, new_lead_agent_id, target.session_id),

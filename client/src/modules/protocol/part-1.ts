@@ -821,6 +821,11 @@ export function SessionList_(e, t) {
             let e = typeof n.limit == `number` && n.limit > 0 ? n.limit : null;
             a = e == null ? `✗ 会话数已达上限，请先停止一个会话再试。` : `✗ 会话数已达上限（最多 ${e} 个），请先停止一个会话再试。`, !n.session_id && !n.side_request_id && Helper_120_ti(a);
           } else a = i && e ? `✗ 远程操作失败 (${e}): ${t}` : `✗ ${t}`;
+          try {
+            window.dispatchEvent(new CustomEvent(`sessionDae-ws-error`, {
+              detail: { message: a, code: e, original_type: typeof n.original_type == `string` ? n.original_type : null }
+            }));
+          } catch {}
           useUiPrefsUpdateStore.getState().ShowToast(`error`, a);
           break;
         }

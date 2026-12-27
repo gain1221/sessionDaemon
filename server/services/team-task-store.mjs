@@ -105,7 +105,7 @@ function AtomicWriteTasks_Unlocked(team_dir, data) {
   renameSync(tmp, TASKS_PATH(team_dir));
 }
 
-function AppendEvent(team_dir, event) {
+export function AppendEvent(team_dir, event) {
   try {
     appendFileSync(
       EVENTS_PATH(team_dir),
@@ -315,6 +315,112 @@ export async function RollbackStale(team_dir, task_id, opts = {}) {
       task_id,
       prev_assignee,
     });
+    return { ok: true };
+  });
+}
+
+/**
+ * 更新任务字段（lead 专用；路由层已做角色校验）。只接受 title / description /
+ * assigned_to / dependencies；状态变更走 claim/submit。在锁内完成校验与原子写，
+ * 任何校验失败都保持 tasks.json 不变。
+ *
+ * @param {string} team_dir
+ * @param {string} task_id
+ * @param {{title?:string, description?:string, assigned_to?:string|null, dependencies?:string[]}} patch
+ * @returns {Promise<{ok:true, task:object, changed:string[]} | {ok:false, reason:string}>}
+ */
+export async function UpdateTask(team_dir, task_id, patch = {}) {
+  return WithLock(team_dir, async () => {
+    const cur = ReadTasks(team_dir);
+    const t = cur.tasks.find((x) => x.id === task_id);
+    if (!t) return { ok: false, reason: "task_not_found" };
+    const changed = [];
+    let next_title = t.title;
+    let next_description = t.description;
+    let next_assigned_to = t.assigned_to;
+    let next_dependencies = t.dependencies || [];
+
+    if (patch.title !== undefined) {
+      if (typeof patch.title !== "string" || patch.title.trim().length === 0) {
+        return { ok: false, reason: "title_required" };
+      }
+      const trimmed = patch.title.trim();
+      if (trimmed !== t.title) { next_title = trimmed; changed.push("title"); }
+    }
+    if (patch.description !== undefined) {
+      if (typeof patch.description !== "string") return { ok: false, reason: "invalid_description" };
+      if (patch.description !== t.description) { next_description = patch.description; changed.push("description"); }
+    }
+    if (patch.assigned_to !== undefined) {
+      if (patch.assigned_to !== null && typeof patch.assigned_to !== "string") {
+        return { ok: false, reason: "invalid_assigned_to" };
+      }
+      const normalized = patch.assigned_to === null || patch.assigned_to === "" ? null : patch.assigned_to;
+      if (normalized !== t.assigned_to) { next_assigned_to = normalized; changed.push("assigned_to"); }
+    }
+    if (patch.dependencies !== undefined) {
+      if (!Array.isArray(patch.dependencies) || patch.dependencies.some((d) => typeof d !== "string")) {
+        return { ok: false, reason: "invalid_dependencies" };
+      }
+      const deps = Array.from(new Set(patch.dependencies));
+      if (deps.includes(task_id)) return { ok: false, reason: "dep_self" };
+      const by_id = new Map(cur.tasks.map((x) => [x.id, x]));
+      for (const d of deps) {
+        if (!by_id.has(d)) return { ok: false, reason: "dependency_not_found" };
+      }
+      // 成环检测：从每个新依赖出发沿 dependencies 前进，若可达本任务则说明成环
+      const stack = deps.slice();
+      const seen = new Set();
+      while (stack.length > 0) {
+        const id = stack.pop();
+        if (id === task_id) return { ok: false, reason: "dependency_cycle" };
+        if (seen.has(id)) continue;
+        seen.add(id);
+        const dep_task = by_id.get(id);
+        if (dep_task && Array.isArray(dep_task.dependencies)) {
+          for (const dd of dep_task.dependencies) stack.push(dd);
+        }
+      }
+      const same = deps.length === (t.dependencies || []).length && deps.every((d) => (t.dependencies || []).includes(d));
+      if (!same) { next_dependencies = deps; changed.push("dependencies"); }
+    }
+
+    if (changed.length === 0) return { ok: true, task: t, changed };
+
+    t.title = next_title;
+    t.description = next_description;
+    t.assigned_to = next_assigned_to;
+    t.dependencies = next_dependencies;
+    try {
+      AtomicWriteTasks_Unlocked(team_dir, cur);
+    } catch (err) {
+      return { ok: false, reason: err?.message || "write_failed" };
+    }
+    AppendEvent(team_dir, { type: "task_updated", task_id, fields: changed });
+    return { ok: true, task: t, changed };
+  });
+}
+
+/**
+ * 删除任务（lead 专用）。若存在其他任务的 dependencies 引用该任务则拒绝（has_dependents）。
+ * @returns {Promise<{ok:true} | {ok:false, reason:string, dependents?:string[]}>}
+ */
+export async function DeleteTask(team_dir, task_id) {
+  return WithLock(team_dir, async () => {
+    const cur = ReadTasks(team_dir);
+    const idx = cur.tasks.findIndex((x) => x.id === task_id);
+    if (idx < 0) return { ok: false, reason: "task_not_found" };
+    const dependents = cur.tasks
+      .filter((x) => Array.isArray(x.dependencies) && x.dependencies.includes(task_id))
+      .map((x) => x.id);
+    if (dependents.length > 0) return { ok: false, reason: "has_dependents", dependents };
+    cur.tasks.splice(idx, 1);
+    try {
+      AtomicWriteTasks_Unlocked(team_dir, cur);
+    } catch (err) {
+      return { ok: false, reason: err?.message || "write_failed" };
+    }
+    AppendEvent(team_dir, { type: "task_deleted", task_id });
     return { ok: true };
   });
 }

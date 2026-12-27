@@ -18,6 +18,7 @@
 | `src/features/auth/LocalConfigPanel.tsx` | 本地配置面板（自有 `.sedae-config.yaml` 概览 / 首次配置三种方式：读取 Claude 配置、读取 Codex 配置、手动填写 URL 和 API Key / 重新检测 / 更换配置方式 / 错误指引） |
 | `src/features/auth/LocalConfigGate.tsx` | 本地模式配置缺失或无效时的全屏配置门 |
 | `src/features/auth/LocalConfigLauncher.tsx` | 侧栏页脚的「本地配置」入口与弹层 |
+| `src/features/teams/TeamLauncher.tsx` | 侧栏页脚的「团队」入口与 Agent Teams 管理弹层（创建团队表单、active 团队列表、查看团队分屏、更换 lead、解散；订阅 `team-*` WS 广播实时更新） |
 | `src/styles/*.css` | 样式入口与按功能域拆分的 15 个样式文件 |
 | `src/modules/vendor/marked.ts` | marked 适配层（Marked → MarkedClass，Tokenizer → MarkedLexer，diff → marked-diff） |
 | `src/modules/vendor/marked-diff.ts` | 文本差异算法（diffChars / diffLines） |
@@ -64,6 +65,6 @@
 ## 本地模式集成
 
 - `modules/auth/part-1.ts`：`useAuthGateStore` 包含 `auth_mode / config_ok / config_error / config_path / local_base_url / key_alias / models_count`；本地模式配置无效时 `state = "local-config"`；头像菜单在本地模式默认打开「本地配置」页签；应用本地配置成功后刷新门状态。
-- `modules/entry/part-1.ts`：根组件在 `state === "local-config"` 时渲染 `LocalConfigGate`，并在侧栏页脚渲染 `LocalConfigFooterButton`（`features/auth/LocalConfigLauncher.tsx`）。
+- `modules/entry/part-1.ts`：根组件在 `state === "local-config"` 时渲染 `LocalConfigGate`，并在侧栏页脚渲染 `LocalConfigFooterButton`（`features/auth/LocalConfigLauncher.tsx`）；页脚同一行还挂载 `TeamLauncher`（`features/teams/TeamLauncher.tsx`，由 `modules/sessions/part-1.ts` 的 `command_utils` 行渲染）。
 - `modules/protocol/part-1.ts`：WS 分发处理 `local-config-changed`（派发 window 事件并刷新门状态与模型列表）。
 - `modules/sessions/part-1.ts`：会话费用展示采用自适应精度（`0 < cost < 0.001` 时显示 6 位小数）。

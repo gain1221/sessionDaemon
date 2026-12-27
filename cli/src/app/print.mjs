@@ -6,6 +6,7 @@
 import { CleanModelId_, NormalizePermissionMode_ } from "../config.mjs";
 import { CliSessionStore } from "../session/store.mjs";
 import { AgentRunner } from "../agent/loop.mjs";
+import { PrepareTeamSession_ } from "../team/session.mjs";
 import { IsAbortError_ } from "../agent/client.mjs";
 import { PermissionManager } from "../tools/permissions.mjs";
 import { NormalizeRoots_ } from "../tools/paths.mjs";
@@ -118,6 +119,8 @@ export async function RunPrint_(config, args = {}, { stdout = process.stdout, st
   if (config.verbose || process.env.SESSIONDAE_CLI_DEBUG) {
     for (const w of mcp.Warnings_?.() || []) stderr.write(`[mcp] ${w}\n`);
   }
+  // 团队会话：准备团队上下文（失败降级为普通会话并告警），随后构造带团队工具/提示的 runner
+  const team_session = await PrepareTeamSession_(config, { stderr });
   const runner = new AgentRunner({ config, session: store, permission, mcp });
   runner.LoadFromSession_();
   const session_id = store.GetId();
@@ -216,6 +219,7 @@ export async function RunPrint_(config, args = {}, { stdout = process.stdout, st
       }
       if (hit_cap) stderr.write(`sessionDae: 已达到工具调用轮次上限（--max-turns）\n`);
     }
+    try { await team_session?.runtime?.Dispose_?.(); } catch { /* ignore */ }
     try { await mcp?.Close_?.(); } catch { /* ignore */ }
     return hit_cap ? 1 : 0;
   } catch (err) {
@@ -242,6 +246,7 @@ export async function RunPrint_(config, args = {}, { stdout = process.stdout, st
     };
     if (output_format === "text") stderr.write(`sessionDae: ${message}\n`);
     else emitResult_(result_payload);
+    try { await team_session?.runtime?.Dispose_?.(); } catch { /* ignore */ }
     try { await mcp?.Close_?.(); } catch { /* ignore */ }
     return 1;
   }

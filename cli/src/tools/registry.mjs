@@ -12,6 +12,7 @@ import {
   ExecuteGrepTool_,
 } from "./file-tools.mjs";
 import { SKILL_TOOL_DEFINITION, ExecuteSkillTool_ } from "./skill-tools.mjs";
+import { TEAM_TOOL_DEFINITIONS, TEAM_TOOL_NAMES, ExecuteTeamTool_ } from "../team/tools.mjs";
 
 export const BASE_TOOL_DEFINITIONS = [
   {
@@ -112,11 +113,18 @@ export const BASE_TOOL_DEFINITIONS = [
   },
 ];
 
-/** 存在可被模型调用的技能时追加 Skill 工具；没有技能时保持原 6 个工具。 */
-export function BuildToolDefinitions_(skills = []) {
+/**
+ * 内建工具定义：基础 6 个 + 可调用技能时追加 Skill + 团队会话时追加 6 个团队工具。
+ * 没有技能且非团队会话时保持原 6 个工具（返回同一数组引用，行为与改动前一致）。
+ */
+export function BuildToolDefinitions_(skills = [], opts = {}) {
+  const team_enabled = !!(opts && opts.team_enabled === true);
   const model_skills = (Array.isArray(skills) ? skills : []).filter((s) => s && s.name && !s.disable_model_invocation);
-  if (model_skills.length === 0) return BASE_TOOL_DEFINITIONS;
-  return [...BASE_TOOL_DEFINITIONS, SKILL_TOOL_DEFINITION];
+  if (model_skills.length === 0 && !team_enabled) return BASE_TOOL_DEFINITIONS;
+  const list = [...BASE_TOOL_DEFINITIONS];
+  if (model_skills.length > 0) list.push(SKILL_TOOL_DEFINITION);
+  if (team_enabled) list.push(...TEAM_TOOL_DEFINITIONS);
+  return list;
 }
 
 /**
@@ -136,6 +144,9 @@ export async function ExecuteTool_(name, input, opts = {}) {
     signal: opts.signal,
     on_child: opts.on_child,
   };
+  if (opts.team && TEAM_TOOL_NAMES.includes(name)) {
+    return await ExecuteTeamTool_(name, args, { team: opts.team });
+  }
   switch (name) {
     case "Bash":
       return await ExecuteBashTool_(args, { ...base_opts, shell: opts.shell || DetectShell_() });
@@ -152,6 +163,6 @@ export async function ExecuteTool_(name, input, opts = {}) {
     case "Skill":
       return ExecuteSkillTool_(args, { ...base_opts, skills: opts.skills || [], session_id: opts.session_id || "" });
     default:
-      throw new Error(`未知工具：${name}（可用工具：Bash / Read / Write / Edit / Glob / Grep${Array.isArray(opts.skills) && opts.skills.length > 0 ? " / Skill" : ""}）`);
+      throw new Error(`未知工具：${name}（可用工具：Bash / Read / Write / Edit / Glob / Grep${Array.isArray(opts.skills) && opts.skills.length > 0 ? " / Skill" : ""}${opts.team ? " / " + TEAM_TOOL_NAMES.join(" / ") : ""}）`);
   }
 }

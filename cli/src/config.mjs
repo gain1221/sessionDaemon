@@ -16,6 +16,7 @@ import { LoadPricing_ } from "./pricing.mjs";
 import { ResolveSkillsPaths_ } from "../../server/services/skills.mjs";
 import { CheckStructuredOutputSchema_ } from "./agent/structured-output.mjs";
 import { ParseYaml_ } from "../../server/services/local-config-yaml.mjs";
+import { GetTeamConfig_ } from "./team/env.mjs";
 
 const OWN_CONFIG_FILENAME = ".sedae-config.yaml";
 const OWN_CONFIG_DIRNAME = ".sessiondae";
@@ -242,6 +243,7 @@ export function LoadCliSkills_({ skills_dir, plugin_dirs = [] } = {}) {
  */
 export function BuildCliConfig_(args, { env = process.env, cwd = process.cwd() } = {}) {
   const session_cwd = resolve(args?.cwd ? args.cwd : cwd);
+  const team_env = GetTeamConfig_(env);
   const data_dir = ResolveDataDir_(env);
   const sessions_dir = CleanString(env?.SESSIONDAE_CLI_SESSIONS_DIR)
     ? resolve(env.SESSIONDAE_CLI_SESSIONS_DIR)
@@ -405,6 +407,8 @@ export function BuildCliConfig_(args, { env = process.env, cwd = process.cwd() }
     agents,
     skills,
     skills_dir,
+    team: team_env.config,
+    team_warning: team_env.warning,
     data_dir,
     sessions_dir,
     model_settings_path: model_settings.path,

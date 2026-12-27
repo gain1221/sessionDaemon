@@ -9,11 +9,14 @@
 
 import { ExpandPath_, IsWithinAnyRoot_, NormalizeRoots_, ResolveRealPath_ } from "./paths.mjs";
 import { IsReadOnlyBashCommand_ } from "./bash.mjs";
+import { TEAM_TOOL_NAMES } from "../team/tools.mjs";
 
 export const PERMISSION_MODES_ = Object.freeze(["default", "acceptEdits", "plan", "bypassPermissions", "dontAsk"]);
 
 const READ_TOOLS = new Set(["Read", "Glob", "Grep", "Skill"]);
 const WRITE_TOOLS = new Set(["Write", "Edit"]);
+// 团队工具（只访问本机 loopback 团队 API，不直接读写文件）：自动放行（deny 规则仍优先）
+const TEAM_TOOLS = new Set(TEAM_TOOL_NAMES);
 
 function WildcardRe_(pattern, case_insensitive = false) {
   const escaped = String(pattern).replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".");
@@ -281,6 +284,7 @@ export class PermissionManager {
     if (this.session_allow.has(name)) return { allow: true };
 
     if (name === "Skill" || name === "StructuredOutput") return { allow: true };
+    if (TEAM_TOOLS.has(name)) return { allow: true };
 
     // 文件路径类工具的边界判定
     let outside_roots = false;
