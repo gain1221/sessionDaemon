@@ -62,6 +62,70 @@ test("IsPidAlive_：当前进程存活，非法 pid 为 false", () => {
   assert.equal(_Internal.IsPidAlive_(-1), false);
 });
 
+test("ResolveNodeBin_：分发包优先内置 runtime/node，其次 SESSIONDAE_NODE_PATH，最后 node", () => {
+  const R = _Internal.ResolveNodeBin_;
+  // 普通 node 运行时 → 使用当前 node
+  assert.equal(R({ exec_path: "C:/nvm/node.exe", exists: () => false, env: {} }), "C:/nvm/node.exe");
+  // SEA 模式（exec_path 为 sessionDae.exe）：存在内置 runtime → 用内置
+  const bundled = join("C:/pkg", "runtime", "node.exe");
+  assert.equal(
+    R({ root: "C:/pkg", platform: "win32", exec_path: "C:/pkg/sessionDae.exe", exists: (p) => p === bundled, env: {} }),
+    bundled,
+  );
+  // 无内置 → SESSIONDAE_NODE_PATH → 最后回退 PATH 上的 node
+  assert.equal(
+    R({ root: "C:/pkg", platform: "win32", exec_path: "C:/pkg/sessionDae.exe", exists: () => false, env: { SESSIONDAE_NODE_PATH: "D:/node/node.exe" } }),
+    "D:/node/node.exe",
+  );
+  assert.equal(
+    R({ root: "C:/pkg", platform: "win32", exec_path: "C:/pkg/sessionDae.exe", exists: () => false, env: {} }),
+    "node",
+  );
+});
+
+test("PrependPathEnv_：保留原有 Path/PATH 大小写并前置目录", () => {
+  const env = { Path: "C:\\Windows" };
+  _Internal.PrependPathEnv_(env, "C:\\pkg\\runtime", "win32");
+  assert.equal(env.Path, "C:\\pkg\\runtime;C:\\Windows");
+  assert.equal(env.PATH, undefined);
+  const empty = {};
+  _Internal.PrependPathEnv_(empty, "/opt/sd/runtime", "linux");
+  assert.equal(empty.PATH, "/opt/sd/runtime");
+});
+
+test("EnsureCliOnUserPath_：仅分发包启用、可禁用、调用 PowerShell 时传入 cli 目录与注册表键", () => {
+  const E = _Internal.EnsureCliOnUserPath_;
+  // 非 Windows / 禁用 / 开发目录（无内置 runtime）→ 跳过，不执行命令
+  let called = 0;
+  const run = () => { called++; return { status: 0, stdout: "added\n" }; };
+  assert.equal(E({ platform: "linux", exists: () => true, env: {}, run }).skipped, "non-win32");
+  assert.equal(E({ platform: "win32", root: "C:/pkg", exists: () => true, env: { SESSIONDAE_NO_CLI_PATH: "1" }, run }).skipped, "disabled");
+  assert.equal(E({ platform: "win32", root: "C:/pkg", exists: (p) => !String(p).includes("runtime"), env: {}, run }).skipped, "not-packaged");
+  assert.equal(called, 0, "跳过场景不应调用外部命令");
+
+  // 分发包：调用 powershell 并传入 cli 目录/注册表键；默认注册表键为 Environment
+  const calls = [];
+  const run_ok = (cmd, args, opts) => { calls.push({ cmd, args, opts }); return { status: 0, stdout: "added\n" }; };
+  const res = E({ platform: "win32", root: "C:/pkg", exists: () => true, env: {}, run: run_ok });
+  assert.equal(res.ok, true);
+  assert.equal(res.stdout, "added");
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].cmd, "powershell.exe");
+  assert.ok(calls[0].args.includes("-Command"));
+  assert.equal(calls[0].opts.env.SD_CLI_DIR, join("C:/pkg", "cli"));
+  assert.equal(calls[0].opts.env.SD_REG_KEY, "Environment");
+
+  // 自定义注册表键（测试用）与失败透传
+  const calls2 = [];
+  const res2 = E({
+    platform: "win32", root: "C:/pkg", exists: () => true,
+    env: { SESSIONDAE_CLI_PATH_REG_KEY: "Software\\Test\\Environment" },
+    run: (cmd, args, opts) => { calls2.push(opts); return { status: 1, stdout: "" }; },
+  });
+  assert.equal(res2.ok, false);
+  assert.equal(calls2[0].env.SD_REG_KEY, "Software\\Test\\Environment");
+});
+
 test("launcher --no-window 生命周期：拉起服务 → 健康就绪 → 写锁 → 结束清理", { timeout: 60_000 }, async () => {
   if (!existsSync(join(ROOT, "client/dist/index.html"))) {
     console.log("[launcher.test] 跳过：client/dist 未构建（先执行 node scripts/build.mjs）");

@@ -1304,7 +1304,23 @@ export function SessionTerminal(e) {
         }
         let n = await e.json();
         if (!A.current) return;
-        i(`success`, `Issue #${n.issue_number} 已创建`, {
+        n.fallback === `browser` && n.url ? i(`success`, n.opened ? `已用默认浏览器打开 GitHub Issue 预填页面，请确认并提交` : `请点击链接用默认浏览器打开 GitHub Issue 预填页面`, {
+          link: {
+            label: `打开 Issue 页面`,
+            url: n.url,
+            on_click: () => {
+              ApiFetch(`/api/feedback/open-url`, {
+                method: `POST`,
+                headers: {
+                  "Content-Type": `application/json`
+                },
+                body: JSON.stringify({
+                  url: n.url
+                })
+              }).catch(() => {});
+            }
+          }
+        }) : i(`success`, `Issue #${n.issue_number} 已创建`, {
           link: {
             label: `#${n.issue_number}`,
             url: n.html_url

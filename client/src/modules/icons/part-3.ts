@@ -1395,6 +1395,9 @@ export function RetryView({
       href: e.link.url,
       target: `_blank`,
       rel: `noopener noreferrer`,
+      onClick: t => {
+        e.link.on_click && (t.preventDefault(), e.link.on_click());
+      },
       children: e.link.label
     }), e.on_retry && jsxRuntime.jsx(`button`, {
       style: OverlayRgb_v.retry_btn,

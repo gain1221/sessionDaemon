@@ -1,7 +1,7 @@
 {
   "name": "sessionDae-client",
   "private": true,
-  "version": "1.0.145",
+  "version": "1.0.0",
   "type": "module",
   "description": "sessionDae 前端（Vite + React 19 + TypeScript）",
   "scripts": {

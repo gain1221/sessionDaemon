@@ -19,7 +19,7 @@
 | `desktop/launcher.mjs` | 启动器：单实例锁 → 选空闲端口 → 拉起 `server/index.mjs`（本地模式）→ 等待 `/api/health` → 读 `~/.sessionDae/local-token` → 打开 Edge 应用窗口 → 守护/重启/退出清理 |
 | `desktop/sessionDae.vbs` | 无控制台黑窗启动 `node desktop\launcher.mjs`（快捷方式默认目标） |
 | `desktop/sessionDae-app.cmd` | 命令行入口（保留控制台看日志） |
-| `desktop/assets/icon.ico` / `icon.png` | 应用图标（由 `tools/make-icon.mjs` 从桌宠 256×256 PNG 生成，ICO 内嵌 PNG） |
+| `desktop/assets/icon.ico` / `icon.png` | 应用图标（`tools/make-icon.mjs` 生成：深蓝圆角方块 + 浅黄 `>_` 提示符，多尺寸 ICO） |
 | `desktop/install-shortcut.ps1` | 在桌面与开始菜单创建 `sessionDae.lnk`（优先指向 `desktop/dist/sessionDae.exe`，否则 `sessionDae.vbs`；带图标） |
 | `desktop/build-exe.mjs` | 可选：rolldown 把启动器打成 CJS → Node SEA（`--experimental-sea-config` + postject）→ `desktop/dist/sessionDae.exe`；Windows 下把 PE 子系统从 CUI 改为 GUI，双击/快捷方式不再弹出终端窗口，直接打开应用页面 |
 | `desktop/error.html` | 启动失败错误页（显示原因与日志路径） |
@@ -50,6 +50,22 @@ node desktop/build-exe.mjs       # 可选：生成 desktop/dist/sessionDae.exe�
 - macOS：`/Applications/Microsoft Edge.app`、`Google Chrome.app`、`Chromium.app` 的 `--app=`；否则 `open <url>`。
 - Linux：`microsoft-edge` / `google-chrome` / `chromium` `--app=`；否则 `xdg-open <url>`。
 - 回退模式（无 Chromium 系浏览器）：用系统默认浏览器打开，启动器保持运行守护服务，直到 Ctrl+C / 结束进程（不会因 `cmd start` 立即返回而误判窗口关闭）。
+
+## 面向用户分发（无需安装 Node）
+
+`node scripts/pack.mjs` 生成自包含分发包（Windows x64）：
+
+- `release/sessionDae/`（约 105MB）与 `release/sessionDae-<version>-win32-x64.zip`（约 40MB）；
+- 内置便携 Node 运行时 `runtime/node.exe`（复制构建机 Node，要求 ≥22）；服务端、项目自有 CLI（`cli/sessiondae.cmd` 等包装脚本优先使用 `..\runtime\node.exe`）、无头子进程与 PATH 上的 `node` 调用全部使用它，用户机器无需安装 Node；
+- 三个 Windows 原生 exe 由 `desktop/win/*.cs` 经系统自带 .NET Framework 4.x `csc.exe` 编译（约 22KB，带新图标；无需 .NET SDK）：
+  - `sessionDae.exe`：应用启动器（无控制台窗口），用 `runtime\node.exe` 运行 `desktop\launcher.mjs` 后自身退出；
+  - `install.exe`：安装器 —— 复制到 `%LOCALAPPDATA%\Programs\sessionDae`、创建桌面/开始菜单快捷方式（指向安装目录的 `sessionDae.exe`）、在安装包所在文件夹放 `sessionDae.lnk`、把 `<安装目录>\cli` 加入用户 PATH（保留注册表值类型/大小写、幂等去重、广播环境变量变更）、启动应用；
+  - `uninstall.exe`：卸载器 —— 结束安装目录下的进程、删除桌面/开始菜单快捷方式、从用户 PATH 移除 `<安装目录>\cli`、延时删除安装目录（保留 `~/.sessionDae` 用户数据）；
+- 不使用 `install.cmd` / `sessionDae.vbs`；用户解压后双击 `install.exe` 安装，之后从桌面快捷方式或 `sessionDae.exe` 启动；
+- 图标：`tools/make-icon.mjs` 生成深蓝圆角方块 + 浅黄 `>_` 的多尺寸 `icon.ico`（16/24/32/48/64/128/256）与 `icon.png`，并嵌入三个 exe（快捷方式直接使用 exe 图标）；
+- 精简项：不带 `client/node_modules`、`tools/`、测试目录与 `.env`；`server/node_modules` 去掉 `*.pdb`/`*.map`、node-pty 源码与多平台预编译（保留 `build/Release` Windows 二进制）；
+- 打包脚本参数：`--skip-build`（跳过前端构建）、`--no-zip`（只生成目录）、`--out <dir>`（输出目录）；
+- 安装/卸载测试可用隐藏参数隔离目录与注册表键：install.exe `--dir --source --desktop-dir --startmenu-dir --reg-key --no-path --no-desktop --no-startmenu --no-launch --silent`；uninstall.exe `--dir --desktop-dir --startmenu-dir --reg-key --no-path --no-desktop --no-startmenu --no-confirm --silent`。
 
 ## 测试
 

@@ -53,12 +53,77 @@ function ResolveRoot_() {
 }
 
 const ROOT = ResolveRoot_();
-// 运行服务端的 Node 可执行文件：普通模式用当前 node；SEA 单文件模式（execPath 是 sessionDae.exe）改用系统 node。
-const NODE_BIN = (() => {
-  const exeName = (process.execPath.split(/[\\/]/).pop() || "").toLowerCase();
-  if (/^(node|nodejs)(\.exe)?$/.test(exeName)) return process.execPath;
-  return process.env.SESSIONDAE_NODE_PATH || "node";
-})();
+// 分发包内置 Node 运行时路径（<项目根>/runtime/node.exe|node）。
+function BundledNodePath_(root = ROOT, platform = process.platform) {
+  return join(root, "runtime", platform === "win32" ? "node.exe" : "node");
+}
+/**
+ * 运行服务端的 Node 可执行文件：
+ *   - 正常用 node 运行时 → 当前 node（process.execPath）；
+ *   - SEA 单文件模式（execPath 是 sessionDae.exe）→ 优先分发包内置 runtime/node，其次 SESSIONDAE_NODE_PATH，最后系统 node。
+ */
+function ResolveNodeBin_({ root = ROOT, platform = process.platform, exists = existsSync, env = process.env, exec_path = process.execPath } = {}) {
+  const exeName = (exec_path.split(/[\\/]/).pop() || "").toLowerCase();
+  if (/^(node|nodejs)(\.exe)?$/.test(exeName)) return exec_path;
+  const bundled = BundledNodePath_(root, platform);
+  if (exists(bundled)) return bundled;
+  return env.SESSIONDAE_NODE_PATH || "node";
+}
+/** 把目录前置到 env 的 PATH（Windows 键名可能是 Path/PATH，保持原有大小写）。 */
+function PrependPathEnv_(env, dir, platform = process.platform) {
+  if (!env || !dir) return;
+  const sep = platform === "win32" ? ";" : ":";
+  const key = Object.keys(env).find((k) => k.toUpperCase() === "PATH") || "PATH";
+  const cur = env[key] || "";
+  env[key] = cur ? `${dir}${sep}${cur}` : dir;
+}
+
+// 把分发包的 cli 目录写入当前用户 PATH（HKCU\Environment\Path，保留注册表值类型/大小写与既有条目；
+// 成功后广播 WM_SETTINGCHANGE 让新开的终端生效）。目录/注册表键通过环境变量传入，避免命令行转义问题。
+const CLI_PATH_PS_ = [
+  "$cli=$env:SD_CLI_DIR; $reg=$env:SD_REG_KEY;",
+  "$key=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($reg,$true);",
+  "if($null -eq $key){ [Console]::Error.WriteLine('missing registry key'); exit 2 }",
+  "try {",
+  "  $kind=[Microsoft.Win32.RegistryValueKind]::ExpandString; $raw='';",
+  "  if($key.GetValueNames() -contains 'Path'){ $raw=[string]$key.GetValue('Path','',[Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames); $kind=$key.GetValueKind('Path') }",
+  "  $parts=@($raw -split ';' | Where-Object { $_ });",
+  "  if($parts -notcontains $cli){",
+  "    $key.SetValue('Path', ((@($parts)+$cli) -join ';'), $kind);",
+  "    Add-Type -Namespace SD -Name Native -MemberDefinition '[DllImport(\"user32.dll\", CharSet=CharSet.Auto)] public static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint Msg, UIntPtr wParam, string lParam, uint fuFlags, uint uTimeout, out UIntPtr lpdwResult);';",
+  "    $r=[UIntPtr]::Zero; [void][SD.Native]::SendMessageTimeout([IntPtr]0xffff, 0x001A, [UIntPtr]::Zero, 'Environment', 2, 3000, [ref]$r);",
+  "    Write-Output 'added'",
+  "  } else { Write-Output 'exists' }",
+  "} finally { $key.Close() }",
+].join(" ");
+
+/**
+ * 分发包首次启动时把 <ROOT>/cli 加入当前用户 PATH（幂等；仅当存在内置 runtime/node 时启用，
+ * 开发目录不修改 PATH）。失败静默，不阻塞应用启动。
+ */
+function EnsureCliOnUserPath_({ root = ROOT, platform = process.platform, exists = existsSync, env = process.env, run = spawnSync } = {}) {
+  if (platform !== "win32") return { ok: false, skipped: "non-win32" };
+  if (env.SESSIONDAE_NO_CLI_PATH === "1") return { ok: false, skipped: "disabled" };
+  if (!exists(BundledNodePath_(root, platform))) return { ok: false, skipped: "not-packaged" };
+  const cli_dir = join(root, "cli");
+  if (!exists(cli_dir)) return { ok: false, skipped: "no-cli-dir" };
+  const reg_key = env.SESSIONDAE_CLI_PATH_REG_KEY || "Environment";
+  // 优先用绝对路径的 Windows PowerShell（PATH 被精简时也能找到）
+  const ps_abs = env.SystemRoot ? join(env.SystemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe") : "";
+  const ps_exe = ps_abs && exists(ps_abs) ? ps_abs : "powershell.exe";
+  try {
+    const r = run(ps_exe, ["-NoProfile", "-NonInteractive", "-Command", CLI_PATH_PS_], {
+      env: { ...env, SD_CLI_DIR: cli_dir, SD_REG_KEY: reg_key },
+      windowsHide: true,
+      encoding: "utf8",
+      timeout: 15000,
+    });
+    return { ok: r?.status === 0, status: r?.status ?? -1, stdout: String(r?.stdout || "").trim(), skipped: null };
+  } catch (err) {
+    return { ok: false, error: err?.message || String(err), skipped: null };
+  }
+}
+const NODE_BIN = ResolveNodeBin_();
 const ARGS = new Set(process.argv.slice(2));
 const DRY_RUN = ARGS.has("--dry-run");
 const NO_WINDOW = ARGS.has("--no-window");
@@ -279,12 +344,16 @@ export async function Main_() {
     SESSIONDAE_LOCAL_OPEN: "1",
     SESSIONDAE_CLIENT_DIST: distDir,
     SESSIONDAE_WEB_DATA_DIR: dataDir,
+    // 反馈附加的 Server Logs 读取 <log_dir>/{sessionDae,server}.{out,err}.log；桌面外壳日志写在 <ROOT>/logs
+    SESSIONDAE_LOG_DIR: logsDir,
     // 开发桥接 CLI 默认实时模式（真实调用配置的模型网关）；已设 SESSIONDAE_CLI_PATH 时无影响。
     MOCK_CLI_LIVE: process.env.MOCK_CLI_LIVE ?? "1",
     // 本机装有 WSL 发行版时，智能伙伴的工作项会话默认走 WSL 的 Linux 沙箱（sandbox: wsl）；
     // 显式设置 SESSIONDAE_WSL_WORK_ITEMS=0/1 始终优先。
     ...(process.env.SESSIONDAE_WSL_WORK_ITEMS == null && HasWslDistro_() ? { SESSIONDAE_WSL_WORK_ITEMS: "1" } : {}),
   };
+  // 把运行服务端所用的 Node 目录前置到 PATH：CLI 包装脚本 / 无头子进程 / 任何 `node` 调用都优先用内置运行时。
+  if (/[\\/]/.test(NODE_BIN)) PrependPathEnv_(serverEnv, dirname(NODE_BIN));
 
   if (DRY_RUN) {
     const win = BuildWindowArgs_(browser, BuildAppUrl_(port, "<local-token>"), profileDir);
@@ -360,6 +429,14 @@ export async function Main_() {
   }
   console.log(`[desktop] 服务就绪: http://127.0.0.1:${port}`);
 
+  // 分发包：把 <ROOT>/cli 加入当前用户 PATH（新开的终端可直接用 sessiondae / sedae）；失败静默不阻塞。
+  try {
+    const cli_path_res = EnsureCliOnUserPath_();
+    if (cli_path_res.ok && cli_path_res.stdout === "added") {
+      console.log("[desktop] 已将 CLI 目录加入用户 PATH（新开的终端可用 sessiondae / sedae）");
+    }
+  } catch { /* ignore */ }
+
   if (NO_WINDOW) {
     console.log("[desktop] --no-window：仅守护服务，Ctrl+C 结束");
     await new Promise(() => {});
@@ -390,7 +467,7 @@ export async function Main_() {
   }
 }
 
-export const _Internal = { BuildAppUrl_, BuildWindowArgs_, FindBrowser_, BackoffDelay_, IsPidAlive_, IsPortFree_, PickPort_, ReadSavedPort_, HasWslDistro_ };
+export const _Internal = { BuildAppUrl_, BuildWindowArgs_, FindBrowser_, BackoffDelay_, IsPidAlive_, IsPortFree_, PickPort_, ReadSavedPort_, HasWslDistro_, ResolveNodeBin_, BundledNodePath_, PrependPathEnv_, EnsureCliOnUserPath_, CLI_PATH_PS_ };
 
 const is_entry = (() => {
   try { return process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url)); } catch { return false; }

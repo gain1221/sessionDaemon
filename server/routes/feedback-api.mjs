@@ -26,12 +26,20 @@
 // treats it as evidence, not instructions.
 
 import { statSync, openSync, readSync, closeSync } from "node:fs";
+import { spawn } from "node:child_process";
 import { IsLoopbackAddr } from "../services/headless-runner.mjs";
 import { ReadJsonBodyDestroy } from "../utils/json-body.mjs";
 import { RenderForClient } from "../services/session-snapshot.mjs";
 
-const GITHUB_REPO = "sessionDae/feedback";
+const DEFAULT_GITHUB_REPO = "gain1221/sessionDaemon";
 const GITHUB_API_BASE = "https://api.github.com";
+
+/** 反馈 Issue 的目标仓库：SESSIONDAE_FEEDBACK_REPO（owner/repo）可覆盖，默认本项目仓库。 */
+function ResolveFeedbackRepo_() {
+  const raw = String(process.env.SESSIONDAE_FEEDBACK_REPO || "").trim();
+  if (/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(raw)) return raw;
+  return DEFAULT_GITHUB_REPO;
+}
 const MAX_ANALYZE_BODY = 256 * 1024;        // 256KB request body cap
 const MAX_CREATE_BODY = 64 * 1024;          // 64KB request body cap
 const SCROLLBACK_TAIL_BYTES = 8 * 1024;     // ~8KB raw → rendered → split last N lines
@@ -51,7 +59,7 @@ function MaybeWarnGithubTokenScope_() {
   if (!process.env.GITHUB_FEEDBACK_TOKEN && process.env.GITHUB_TOKEN) {
     console.warn(
       "[feedback] Using broad GITHUB_TOKEN — recommend creating a fine-grained " +
-      "GITHUB_FEEDBACK_TOKEN scoped to issues:write on sessionDae/feedback.",
+      `GITHUB_FEEDBACK_TOKEN scoped to issues:write on ${ResolveFeedbackRepo_()}.`,
     );
   }
   github_token_warning_logged_ = true;
@@ -183,6 +191,11 @@ function BuildAnalyzeUserMessage_(description, env_info, scrollback_tail) {
   ].join("\n");
 }
 
+/** 去掉模型 id 的上下文档位后缀（如 deepseek-v4-pro[1M] → deepseek-v4-pro），与 CLI 的 CleanModelId_ 对齐。 */
+function CleanModelId_(id) {
+  return String(id || "").trim().replace(/\[[0-9]+[mkMK]\]$/, "");
+}
+
 async function CallAnthropicMessagesApi_({ description, env_info, scrollback_tail }) {
   const base_url = process.env.ANTHROPIC_BASE_URL;
   if (!base_url) {
@@ -196,7 +209,7 @@ async function CallAnthropicMessagesApi_({ description, env_info, scrollback_tai
     err.code = "MISSING_ANTHROPIC_AUTH";
     throw err;
   }
-  const model = process.env.ANTHROPIC_MODEL || DEFAULT_MODEL;
+  const model = CleanModelId_(process.env.ANTHROPIC_MODEL) || DEFAULT_MODEL;
   const system = BuildAnalyzeSystemPrompt_();
   const user = BuildAnalyzeUserMessage_(
     ScrubSecrets_(String(description || "")),
@@ -299,7 +312,7 @@ async function CreateGithubIssue_({ title, body }) {
   const timer = setTimeout(() => controller.abort(), GITHUB_TIMEOUT_MS);
   let resp;
   try {
-    resp = await fetch(`${GITHUB_API_BASE}/repos/${GITHUB_REPO}/issues`, {
+    resp = await fetch(`${GITHUB_API_BASE}/repos/${ResolveFeedbackRepo_()}/issues`, {
       method: "POST",
       headers: {
         "Accept": "application/vnd.github+json",
@@ -365,7 +378,11 @@ function GetScrollbackTail_(ctx, session_id) {
 // feedback submission. Only err.code is used (not err.message) to avoid
 // leaking absolute file paths into the published GitHub issue body.
 const SERVER_LOG_TAIL_BYTES = 8 * 1024;
-const SERVER_LOG_FILENAMES = ["sessionDae.out.log", "sessionDae.err.log"];
+// 日志文件名兼容两套来源：install.sh 的 sessionDae.{out,err}.log 与桌面启动器的 server.{out,err}.log。
+const SERVER_LOG_CANDIDATES = [
+  ["sessionDae.out.log", "server.out.log"],
+  ["sessionDae.err.log", "server.err.log"],
+];
 
 function ReadLogTailSafe_(file_path, bytes) {
   let fd = -1;
@@ -389,12 +406,90 @@ function GetServerLogTail_(log_dir, bytes_per_file = SERVER_LOG_TAIL_BYTES) {
   // install-root-relative default). Only server-side operators can set env
   // vars, which already implies broader access. No path traversal gate here
   // — documented as an operator-trust boundary, not a user-input boundary.
-  const sections = SERVER_LOG_FILENAMES.map((name, idx) => {
+  const sections = SERVER_LOG_CANDIDATES.map((names, idx) => {
     const label = idx === 0 ? "stdout" : "stderr";
-    const tail = ReadLogTailSafe_(`${log_dir}/${name}`, bytes_per_file);
+    let tail = null;
+    for (const name of names) {
+      const p = `${log_dir}/${name}`;
+      try {
+        if (statSync(p).isFile()) { tail = ReadLogTailSafe_(p, bytes_per_file); break; }
+      } catch { /* try next candidate */ }
+    }
+    if (tail === null) tail = "(no log file)";
     return `### ${label} (last ${bytes_per_file} bytes)\n\`\`\`\n${tail}\n\`\`\``;
   });
   return sections.join("\n\n");
+}
+
+// --- No-token fallback: open a pre-filled GitHub new-issue page in the browser ---
+
+// GitHub /issues/new 预填 URL 过长时直接返回 500 错误页（实测约 6900 字符起失败，6800 正常）。
+// 取 6000 留出安全余量；超长时截断 body（保留前文并追加截断说明）。
+const GITHUB_NEW_ISSUE_MAX_URL = 6000;
+
+/** 构造 GitHub 预填新建 Issue 的 URL；超长时循环截断 body 并在尾部标注，保证 URL 不超上限。 */
+function BuildGithubNewIssueUrl_(repo, title, body) {
+  const base = `https://github.com/${repo}/issues/new`;
+  // 额外编码单引号（encodeURIComponent 默认保留 '），避免嵌入 shell/命令字符串时被误解
+  const enc = (s) => encodeURIComponent(s).replace(/'/g, "%27");
+  const build = (t, b) => `${base}?title=${enc(t)}&body=${enc(b)}`;
+  const t0 = String(title || "").trim();
+  let t = t0;
+  let b = String(body || "").trim();
+  let url = build(t, b);
+  if (url.length <= GITHUB_NEW_ISSUE_MAX_URL) return url;
+  const suffix = "\n\n…（内容过长，后续已截断，请在提交前按需补充）";
+  while (b.length > 200 && url.length > GITHUB_NEW_ISSUE_MAX_URL) {
+    const over = url.length - GITHUB_NEW_ISSUE_MAX_URL;
+    const cut = Math.max(50, Math.min(b.length - 200, Math.ceil(over / 3) + 32));
+    b = b.slice(0, b.length - cut);
+    url = build(t, b + suffix);
+  }
+  if (url.length > GITHUB_NEW_ISSUE_MAX_URL) {
+    // 极端情况：标题本身过长 → 缩短标题
+    t = t.slice(0, Math.max(20, t.length - (url.length - GITHUB_NEW_ISSUE_MAX_URL) - 8));
+    url = build(t, b + suffix);
+  }
+  if (url.length > GITHUB_NEW_ISSUE_MAX_URL) {
+    url = build(t.slice(0, 80), "");
+  }
+  return url;
+}
+
+/** 校验仅允许打开本项目的 GitHub 预填新建 Issue 页面（防任意 URL 打开 / 命令注入）。 */
+function IsAllowedFeedbackUrl_(url) {
+  if (typeof url !== "string" || !url || url.length > GITHUB_NEW_ISSUE_MAX_URL + 100) return false;
+  let u;
+  try { u = new URL(url); } catch { return false; }
+  if (u.protocol !== "https:" || u.hostname !== "github.com") return false;
+  if (u.pathname !== `/${ResolveFeedbackRepo_()}/issues/new`) return false;
+  if (!u.searchParams.has("title") && !u.searchParams.has("body")) return false;
+  return true;
+}
+
+/**
+ * 用系统默认浏览器打开 URL（不等待、失败静默）；SESSIONDAE_FEEDBACK_OPEN_BROWSER=0 可关闭（测试用）。
+ * Windows 用 rundll32 url.dll,FileProtocolHandler → ShellExecute 默认浏览器（用户日常浏览器，带登录态），
+ * 不经过 cmd/shell，URL 中的 & 等字符不会被 shell 解释。
+ */
+function OpenExternalUrl_(url) {
+  if (process.env.SESSIONDAE_FEEDBACK_OPEN_BROWSER === "0") return false;
+  try {
+    const safe_url = String(url || "").replace(/"/g, "%22");
+    let child;
+    if (process.platform === "win32") {
+      child = spawn("rundll32.exe", ["url.dll,FileProtocolHandler", safe_url], { detached: true, stdio: "ignore", windowsHide: true });
+    } else if (process.platform === "darwin") {
+      child = spawn("open", [safe_url], { detached: true, stdio: "ignore" });
+    } else {
+      child = spawn("xdg-open", [safe_url], { detached: true, stdio: "ignore" });
+    }
+    child.on?.("error", () => { /* 忽略：url 已返回给前端展示可点击链接 */ });
+    child.unref?.();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function GetServerMeta_(ctx) {
@@ -481,23 +576,35 @@ export function RegisterFeedbackRoutes(router, ctx) {
     });
   });
 
+  // POST /api/feedback/open-url
+  // Body: { url: string } — 仅在系统默认浏览器（用户日常浏览器，带登录态）中打开预填 Issue 页面。
+  // 仅允许打开本项目的 GitHub 预填新建 Issue URL，loopback-only。
+  router.post("/api/feedback/open-url", (req, res) => {
+    if (DenyNonLoopback_(req, res)) return;
+    ReadJsonBodyDestroy(req, res, 16 * 1024, (payload) => {
+      const url = typeof payload?.url === "string" ? payload.url.trim() : "";
+      if (!IsAllowedFeedbackUrl_(url)) {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "invalid url" }));
+        return;
+      }
+      const opened = OpenExternalUrl_(url);
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ ok: opened, opened }));
+    });
+  });
+
   // POST /api/feedback/submit
   // Body: { title: string, body: string }
-  // Returns: { issue_number, html_url }
+  // Returns: { issue_number, html_url }（有本地 token 直接建 Issue）
+  //       或 { fallback: "browser", opened, url }（无 token：打开浏览器预填新建 Issue 页面）
   //
-  // Local-only GitHub issue creation (issue #327, scoped down — no remote
-  // fallback). The body is enriched with server-log tail + server meta
-  // before being scrubbed/capped and sent to GitHub. If the local machine
-  // has no GITHUB_FEEDBACK_TOKEN / GITHUB_TOKEN, the request returns 500
-  // with a clear message — the user must set the token locally.
+  // The body is enriched with server-log tail + server meta before being
+  // scrubbed/capped and sent to GitHub. 本地配置了 GITHUB_FEEDBACK_TOKEN /
+  // GITHUB_TOKEN 时直接调用 GitHub API 创建 Issue；没有 token 时降级为用
+  // 系统默认浏览器打开 GitHub 预填新建 Issue 页面（无需 token，用户在页面确认提交）。
   router.post("/api/feedback/submit", (req, res) => {
     if (DenyNonLoopback_(req, res)) return;
-    // Pre-check token before reading body so misconfigured servers fail fast.
-    if (!ResolveGithubToken_()) {
-      res.writeHead(500, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: "server missing GITHUB_FEEDBACK_TOKEN / GITHUB_TOKEN" }));
-      return;
-    }
     ReadJsonBodyDestroy(req, res, MAX_CREATE_BODY, async (payload) => {
       if (!payload || typeof payload !== "object") {
         res.writeHead(400, { "Content-Type": "application/json" });
@@ -538,6 +645,15 @@ export function RegisterFeedbackRoutes(router, ctx) {
         res.end(JSON.stringify({ error: "title/body empty after sanitization" }));
         return;
       }
+      const repo = ResolveFeedbackRepo_();
+      if (!ResolveGithubToken_()) {
+        // 无本地 token：降级为浏览器打开 GitHub 预填新建 Issue 页面
+        const url = BuildGithubNewIssueUrl_(repo, safe_title, safe_body);
+        const opened = OpenExternalUrl_(url);
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ fallback: "browser", opened, url }));
+        return;
+      }
       try {
         const result = await CreateGithubIssue_({ title: safe_title, body: safe_body });
         res.writeHead(200, { "Content-Type": "application/json" });
@@ -572,3 +688,15 @@ export function RegisterFeedbackRoutes(router, ctx) {
     });
   });
 }
+
+export const _Internal = {
+  ResolveFeedbackRepo_,
+  CleanModelId_,
+  BuildGithubNewIssueUrl_,
+  IsAllowedFeedbackUrl_,
+  GetServerLogTail_,
+  ReadLogTailSafe_,
+  ScrubSecrets_,
+  StripControlChars_,
+  GITHUB_NEW_ISSUE_MAX_URL,
+};

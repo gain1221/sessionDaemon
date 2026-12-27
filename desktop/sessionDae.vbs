@@ -7,5 +7,6 @@ Set shell = CreateObject("WScript.Shell")
 here = fso.GetParentFolderName(WScript.ScriptFullName)
 launcher = fso.BuildPath(here, "launcher.mjs")
 nodeExe = "node"
+If fso.FileExists(fso.BuildPath(here, "..\runtime\node.exe")) Then nodeExe = fso.BuildPath(here, "..\runtime\node.exe")
 cmd = """" & nodeExe & """ """ & launcher & """"
 shell.Run cmd, 0, False

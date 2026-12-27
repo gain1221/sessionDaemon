@@ -25,3 +25,6 @@ Thumbs.db
 # 其他临时产物
 *.tsbuildinfo
 coverage/
+
+# 分发包输出
+release/

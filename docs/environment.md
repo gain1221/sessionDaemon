@@ -78,6 +78,15 @@
 | `SESSIONDAE_MAX_TOKENS` | 项目自有 CLI 单次回复 `max_tokens`（默认 `8192`） |
 | `SESSIONDAE_STRUCTURED_OUTPUT_RETRIES` | `--json-schema` 的 `StructuredOutput` 校验失败重试上限（默认 `5`） |
 | `SESSIONDAE_PRICING` / `MOCK_CLI_PRICING` | 覆盖价目表 JSON（项目自有 CLI 同样读取；未设置时使用 `cli/pricing.json`） |
+
+## 反馈（`/api/feedback/*`）
+
+| 变量 | 说明 |
+|---|---|
+| `GITHUB_FEEDBACK_TOKEN` | 反馈提交直接创建 Issue 的 fine-grained PAT（仅目标仓库 `issues:write`）；未配置时降级为用系统默认浏览器打开 GitHub 预填新建 Issue 页面（无需 token） |
+| `GITHUB_TOKEN` | 与上者等效的备选（通用 token，建议改用 `GITHUB_FEEDBACK_TOKEN`） |
+| `SESSIONDAE_FEEDBACK_REPO` | 反馈 Issue 目标仓库（`owner/repo`，默认 `gain1221/sessionDaemon`） |
+| `SESSIONDAE_FEEDBACK_OPEN_BROWSER=0` | 无 token 降级时不自动打开浏览器，只返回预填 URL（测试用） |
 | `SESSIONDAE_CLI_DEBUG=1` | 项目自有 CLI 将 MCP warning 等调试信息写到 stderr（`--verbose` 也会输出） |
 
 ## 测试/工具脚本

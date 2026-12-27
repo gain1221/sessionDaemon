@@ -1,2 +1,7 @@
 #!/usr/bin/env sh
-exec node "$(dirname "$0")/index.mjs" "$@"
+# 优先使用分发包内置运行时 runtime/node（用户机器无需安装 Node），否则回退 PATH 上的 node
+here="$(dirname "$0")"
+if [ -x "$here/../runtime/node" ]; then
+  exec "$here/../runtime/node" "$here/index.mjs" "$@"
+fi
+exec node "$here/index.mjs" "$@"
